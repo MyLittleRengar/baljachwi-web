@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import TripMap from "@/components/TripMap";
 import { supabase } from "@/lib/supabase";
@@ -14,7 +14,16 @@ type Shared = {
     markers: Marker[];
 };
 
+// cacheComponents 사용 중이라 useParams()를 쓰는 부분은 Suspense 안에 있어야 빌드됨
 export default function SharedTripPage() {
+    return (
+        <Suspense fallback={null}>
+            <SharedTrip />
+        </Suspense>
+    );
+}
+
+function SharedTrip() {
     const { token } = useParams<{ token: string }>();
     const [data, setData] = useState<Shared | null | undefined>(undefined);
     const [error, setError] = useState<string | null>(null);

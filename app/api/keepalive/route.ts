@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 
-export const dynamic = "force-dynamic";
-
 // Vercel Cron이 하루 한 번 호출해서 Supabase 프로젝트가 일시정지되지 않게 함
 export async function GET(req: Request) {
     const secret = process.env.CRON_SECRET;
