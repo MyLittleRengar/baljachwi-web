@@ -1,0 +1,53 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import TripMap from "@/components/TripMap";
+import { supabase } from "@/lib/supabase";
+import type { Marker, Point } from "@/lib/types";
+import StatsBar from "@/components/StatsBar";
+import { computeStats } from "@/lib/stats";
+
+type Shared = {
+    trip: { id: string; name: string; started_at: number; ended_at: number | null };
+    points: Point[];
+    markers: Marker[];
+};
+
+export default function SharedTripPage() {
+    const { token } = useParams<{ token: string }>();
+    const [data, setData] = useState<Shared | null | undefined>(undefined);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        supabase.rpc("get_shared_trip", { p_token: token }).then(({ data, error }) => {
+            if (error) setError(error.message);
+            else setData((data as Shared | null) ?? null);
+        });
+    }, [token]);
+
+    if (error) return <div className="center error">{error}</div>;
+    if (data === undefined) return <div className="center">불러오는 중...</div>;
+    if (data === null)
+        return <div className="center">링크가 없거나 공유가 중지됐어요.</div>;
+
+
+    const stats = computeStats(data.points, data.trip.started_at, data.trip.ended_at);
+    return (
+        <div className="shared">
+            <header className="shared-head">
+                <strong>{data.trip.name}</strong>
+                <span className="meta">
+                    {new Date(data.trip.started_at).toLocaleString("ko-KR", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                    })}
+                </span>
+            </header>
+            <div className="map-wrap">
+                <TripMap points={data.points} markers={data.markers} />
+                <StatsBar stats={stats} />
+            </div>
+        </div>
+    );
+}
