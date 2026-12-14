@@ -6,6 +6,10 @@ export type Trip = {
     share_token: string | null;
     activity_type: string;
     deleted_at?: number;
+    share_expires_at?: number;
+    share_privacy_m?: number;
+    share_view_count?: number;
+    share_last_viewed_at?: number;
 };
 
 export type Point = {

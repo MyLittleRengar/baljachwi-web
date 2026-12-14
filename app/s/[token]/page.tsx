@@ -1,62 +1,34 @@
-"use client";
+import type { Metadata } from "next";
+import SharedView from "@/components/SharedView";
+import { activityLabel } from "@/lib/activity";
+import { fetchSharePreview } from "@/lib/sharePreview";
+import { formatDistance } from "@/lib/stats";
 
-import { Suspense, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import TripMap from "@/components/TripMap";
-import { supabase } from "@/lib/supabase";
-import type { Marker, Point } from "@/lib/types";
-import StatsBar from "@/components/StatsBar";
-import { computeStats } from "@/lib/stats";
+type Props = { params: Promise<{ token: string }> };
 
-type Shared = {
-    trip: { id: string; name: string; started_at: number; ended_at: number | null };
-    points: Point[];
-    markers: Marker[];
-};
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+    const { token } = await params;
+    const robots = { index: false, follow: false };
+    const p = await fetchSharePreview(token);
+    if (!p) return { title: "발자취 공유", robots };
 
-// cacheComponents 사용 중이라 useParams()를 쓰는 부분은 Suspense 안에 있어야 빌드됨
-export default function SharedTripPage() {
-    return (
-        <Suspense fallback={null}>
-            <SharedTrip />
-        </Suspense>
-    );
+    const date = new Date(p.started_at).toLocaleDateString("ko-KR", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        timeZone: "Asia/Seoul",
+    });
+    const description = `${activityLabel(p.activity_type)} · ${date} · ${formatDistance(p.distance_m)}`;
+    return {
+        title: `${p.name} · 발자취`,
+        description,
+        robots,
+        openGraph: { title: p.name, description, type: "website", siteName: "발자취" },
+        twitter: { card: "summary_large_image", title: p.name, description },
+    };
 }
 
-function SharedTrip() {
-    const { token } = useParams<{ token: string }>();
-    const [data, setData] = useState<Shared | null | undefined>(undefined);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        supabase.rpc("get_shared_trip", { p_token: token }).then(({ data, error }) => {
-            if (error) setError(error.message);
-            else setData((data as Shared | null) ?? null);
-        });
-    }, [token]);
-
-    if (error) return <div className="center error">{error}</div>;
-    if (data === undefined) return <div className="center">불러오는 중...</div>;
-    if (data === null)
-        return <div className="center">링크가 없거나 공유가 중지됐어요.</div>;
-
-
-    const stats = computeStats(data.points, data.trip.started_at, data.trip.ended_at);
-    return (
-        <div className="shared">
-            <header className="shared-head">
-                <strong>{data.trip.name}</strong>
-                <span className="meta">
-                    {new Date(data.trip.started_at).toLocaleString("ko-KR", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                    })}
-                </span>
-            </header>
-            <div className="map-wrap">
-                <TripMap points={data.points} markers={data.markers} />
-                <StatsBar stats={stats} />
-            </div>
-        </div>
-    );
+export default async function SharedPage({ params }: Props) {
+    const { token } = await params;
+    return <SharedView token={token} />;
 }

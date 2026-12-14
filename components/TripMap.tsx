@@ -133,7 +133,11 @@ export default function TripMap({ points, markers, fitKey, onMapClick, onMarkerC
                 map.setCenter(positions[0]);
                 map.setLevel(3);
             } else {
-                map.setBounds(bounds);
+                // 왼쪽 패널에 가리지 않도록 그만큼 여백을 두고 맞춤 (패널이 없는 공유 페이지는 기본 여백)
+                const side = document.querySelector<HTMLElement>(".side");
+                const desktop = window.innerWidth > 700;
+                const left = desktop && side ? Math.round(side.getBoundingClientRect().right + 24) : 60;
+                map.setBounds(bounds, 90, 80, 150, left);
             }
             fittedKeyRef.current = key;
         }

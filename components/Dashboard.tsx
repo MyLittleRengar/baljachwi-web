@@ -89,7 +89,7 @@ export default function Dashboard({ email }: { email: string }) {
         const [tripsRes, distRes] = await Promise.all([
             supabase
                 .from("trips")
-                .select("id,name,started_at,ended_at,share_token,activity_type")
+                .select("id,name,started_at,ended_at,share_token,activity_type,share_expires_at,share_privacy_m,share_view_count,share_last_viewed_at")
                 .eq("deleted_at", 0)
                 .order("started_at", { ascending: false }),
             supabase.rpc("get_trip_stats"),
@@ -341,8 +341,12 @@ export default function Dashboard({ email }: { email: string }) {
                         if (id !== "__draft") setEditingMarker(id);
                     }}
                 />
-                {selectedTrip && <SharePanel trip={selectedTrip} onChanged={loadTrips} />}
-                {selectedTrip && !loading && <ExportMenu trip={selectedTrip} points={points} markers={markers} />}
+                {selectedTrip && (
+                    <div className="map-tools">
+                        {!loading && <ExportMenu trip={selectedTrip} points={points} markers={markers} />}
+                        <SharePanel trip={selectedTrip} onChanged={loadTrips} />
+                    </div>
+                )}
                 {stats && !loading && <StatsBar stats={stats} />}
                 {loading && <div className="overlay">불러오는 중...</div>}
             </main>
