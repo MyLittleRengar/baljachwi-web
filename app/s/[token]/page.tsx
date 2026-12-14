@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import SharedView from "@/components/SharedView";
 import { activityLabel } from "@/lib/activity";
 import { fetchSharePreview } from "@/lib/sharePreview";
@@ -28,7 +29,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
 }
 
-export default async function SharedPage({ params }: Props) {
+// cacheComponents 사용 중이라 요청마다 달라지는 params는 Suspense 안에서 읽어야 빌드됨
+export default function SharedPage({ params }: Props) {
+    return (
+        <Suspense fallback={null}>
+            <SharedContent params={params} />
+        </Suspense>
+    );
+}
+
+async function SharedContent({ params }: Props) {
     const { token } = await params;
     return <SharedView token={token} />;
 }
