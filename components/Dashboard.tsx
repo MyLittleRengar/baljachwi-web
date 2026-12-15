@@ -14,6 +14,8 @@ import TripFilters from "@/components/TripFilters";
 import { applyFilters, defaultFilters, type Filters } from "@/lib/filters";
 import ExportMenu from "@/components/ExportMenu";
 import TrashPanel from "@/components/TrashPanel";
+import PlaybackBar from "@/components/PlaybackBar";
+import type { PlaybackFrame } from "@/lib/playback";
 
 const PAGE = 1000;
 
@@ -63,6 +65,9 @@ export default function Dashboard({ email }: { email: string }) {
     const [error, setError] = useState<string | null>(null);
     const [filters, setFilters] = useState<Filters>(defaultFilters());
     const [showTrash, setShowTrash] = useState(false);
+    const [playerOpen, setPlayerOpen] = useState(false);
+    const [playback, setPlayback] = useState<PlaybackFrame | null>(null);
+    const [follow, setFollow] = useState(false);
 
     // 기록 이름 변경
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -107,7 +112,11 @@ export default function Dashboard({ email }: { email: string }) {
             });
             setDistances(map);
         }
-        setSelected((cur) => cur ?? (list.length > 0 ? list[0].id : null));
+        const wanted =
+            typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("trip") : null;
+        setSelected(
+            (cur) => cur ?? (wanted && list.some((t) => t.id === wanted) ? wanted : list.length > 0 ? list[0].id : null)
+        );
     }, []);
 
     useEffect(() => {
@@ -124,6 +133,8 @@ export default function Dashboard({ email }: { email: string }) {
         setAddMode(false);
         setDraft(null);
         setEditingMarker(null);
+        setPlayerOpen(false);
+        setPlayback(null);
         Promise.all([fetchAllPoints(selected), fetchMarkers(selected)])
             .then(([pts, mk]) => {
                 if (cancelled) return;
@@ -232,6 +243,12 @@ export default function Dashboard({ email }: { email: string }) {
                         <Link href="/stats" className="btn">
                             통계
                         </Link>
+                        <Link href="/explore" className="btn">
+                            전체 지도
+                        </Link>
+                        <Link href="/account" className="btn">
+                            계정
+                        </Link>
                         <button onClick={() => setShowTrash(true)}>휴지통</button>
                         <button onClick={loadTrips}>새로고침</button>
                         <button onClick={() => supabase.auth.signOut()}>로그아웃</button>
@@ -334,20 +351,46 @@ export default function Dashboard({ email }: { email: string }) {
                     points={points}
                     markers={mapMarkers}
                     fitKey={selected}
+                    playback={playback}
+                    follow={follow}
                     onMapClick={(lat, lng) => {
                         if (addMode) setDraft({ lat, lng });
                     }}
                     onMarkerClick={(id) => {
                         if (id !== "__draft") setEditingMarker(id);
                     }}
+
                 />
                 {selectedTrip && (
                     <div className="map-tools">
+                        {!loading && points.length >= 2 && (
+                            <button
+                                onClick={() => {
+                                    if (playerOpen) setPlayback(null);
+                                    setPlayerOpen(!playerOpen);
+                                }}
+                            >
+                                {playerOpen ? "재생 닫기" : "재생"}
+                            </button>
+                        )}
                         {!loading && <ExportMenu trip={selectedTrip} points={points} markers={markers} />}
                         <SharePanel trip={selectedTrip} onChanged={loadTrips} />
                     </div>
                 )}
-                {stats && !loading && <StatsBar stats={stats} />}
+                {playerOpen && points.length >= 2 ? (
+                    <PlaybackBar
+                        points={points}
+                        follow={follow}
+                        onFollow={setFollow}
+                        onFrame={setPlayback}
+                        onClose={() => {
+                            setPlayerOpen(false);
+                            setPlayback(null);
+                        }}
+                    />
+                ) : (
+                    stats && !loading && <StatsBar stats={stats} />
+                )}
                 {loading && <div className="overlay">불러오는 중...</div>}
             </main>
         </div>

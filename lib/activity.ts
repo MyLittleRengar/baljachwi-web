@@ -11,3 +11,12 @@ const LABELS: Record<string, string> = {
 export function activityLabel(key: string) {
     return LABELS[key] ?? "기타";
 }
+
+// 유형별 색 (전체 지도의 선 색, 범례)
+export const ACTIVITY_COLORS: Record<string, string> = {
+    walk: "#1E88E5",
+    run: "#7C5CFC",
+    bike: "#14B8A6",
+    car: "#F59E0B",
+    other: "#94A3B8",
+};

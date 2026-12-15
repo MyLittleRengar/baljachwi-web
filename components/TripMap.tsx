@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { loadKakao } from "@/lib/kakao";
 import type { Marker, Point } from "@/lib/types";
+import type { PlaybackFrame } from "@/lib/playback";
+
 
 type Props = {
     points: Point[];
@@ -11,9 +13,11 @@ type Props = {
     fitKey?: string | null;
     onMapClick?: (lat: number, lng: number) => void;
     onMarkerClick?: (id: string) => void;
+    playback?: PlaybackFrame | null;
+    follow?: boolean;
 };
 
-export default function TripMap({ points, markers, fitKey, onMapClick, onMarkerClick }: Props) {
+export default function TripMap({ points, markers, fitKey, onMapClick, onMarkerClick, playback, follow }: Props) {
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<any>(null);
     const shapesRef = useRef<any[]>([]);
@@ -23,6 +27,9 @@ export default function TripMap({ points, markers, fitKey, onMapClick, onMarkerC
     const markerClickRef = useRef(onMarkerClick);
     const [ready, setReady] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const playMarkerRef = useRef<any>(null);
+    const trailRef = useRef<any>(null);
+    const trailSourceRef = useRef<unknown>(null);
 
     useEffect(() => {
         clickRef.current = onMapClick;
@@ -142,6 +149,57 @@ export default function TripMap({ points, markers, fitKey, onMapClick, onMarkerC
             fittedKeyRef.current = key;
         }
     }, [ready, points, markers, fitKey]);
+
+    useEffect(() => {
+        if (!ready) return;
+        const kakao = (window as any).kakao;
+        const map = mapRef.current;
+
+        if (!playback) {
+            playMarkerRef.current?.setMap(null);
+            playMarkerRef.current = null;
+            trailRef.current?.setMap(null);
+            trailRef.current = null;
+            trailSourceRef.current = null;
+            return;
+        }
+
+        const pos = new kakao.maps.LatLng(playback.lat, playback.lng);
+        if (!playMarkerRef.current) {
+            const svg =
+                "<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'>" +
+                "<circle cx='13' cy='13' r='11' fill='white' stroke='#1E88E5' stroke-width='3'/>" +
+                "<circle cx='13' cy='13' r='4.5' fill='#1E88E5'/></svg>";
+            const image = new kakao.maps.MarkerImage(
+                "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg),
+                new kakao.maps.Size(26, 26),
+                { offset: new kakao.maps.Point(13, 13) }
+            );
+            playMarkerRef.current = new kakao.maps.Marker({ map, position: pos, image, zIndex: 10 });
+        } else {
+            playMarkerRef.current.setPosition(pos);
+        }
+
+        if (trailSourceRef.current !== playback.trail) {
+            trailSourceRef.current = playback.trail;
+            const path = playback.trail.map((seg) => seg.map(([la, lo]) => new kakao.maps.LatLng(la, lo)));
+            if (path.length > 0) {
+                if (!trailRef.current) {
+                    trailRef.current = new kakao.maps.Polyline({
+                        map,
+                        path,
+                        strokeWeight: 6,
+                        strokeColor: "#0D47A1",
+                        strokeOpacity: 1,
+                        zIndex: 5,
+                    });
+                } else {
+                    trailRef.current.setPath(path);
+                }
+            }
+        }
+        if (follow) map.setCenter(pos);
+    }, [ready, playback, follow]);
 
     if (error) return <div className="map-error">{error}</div>;
     return <div ref={containerRef} className="map" />;

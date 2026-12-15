@@ -1146,3 +1146,229 @@ select:disabled {
     display: none;
   }
 }
+
+body {
+  overscroll-behavior: none;
+}
+
+/* 체크박스와 범위 슬라이더는 기본 입력 스타일을 따르지 않게 */
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+input[type="range"] {
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--accent);
+}
+
+input[type="date"] {
+  min-width: 0;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field>label {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.field>select {
+  width: 100%;
+  height: 36px;
+  border-radius: var(--radius);
+}
+
+/* 경로 재생 */
+.player {
+  position: absolute;
+  z-index: 10;
+  bottom: 20px;
+  left: calc(50% + (var(--panel-w) + var(--gap)) / 2);
+  transform: translateX(-50%);
+  width: min(680px, calc(100% - var(--panel-w) - var(--gap) * 3));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.player-row select {
+  height: 32px;
+}
+
+.player-info {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.player-info b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.speed-graph {
+  width: 100%;
+  height: 52px;
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+
+.speed-graph .line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.speed-graph .cursor {
+  stroke: var(--text);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.player-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* 전체 지도 */
+.explore-body {
+  padding: 4px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+.explore-body .seg {
+  display: flex;
+}
+
+.explore-body .seg button {
+  flex: 1;
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.legend-item i {
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.pick {
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 계정 */
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px 20px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.page section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.page form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+}
+
+.danger-zone {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+
+button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+
+button.danger:hover {
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+
+@media (max-width: 700px) {
+  .player {
+    left: 50%;
+    bottom: 12px;
+    width: calc(100% - 24px);
+  }
+
+  .player-info {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .trips {
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+}

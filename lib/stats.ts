@@ -10,7 +10,7 @@ export type Stats = {
 const MAX_GAP_MS = 120_000; // 이보다 긴 간격은 멈춰 있던 구간
 const MAX_SPEED_MPS = 100; // 이보다 빠르면 GPS 튐으로 보고 제외
 
-function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
+export function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
     const r = 6_371_000;
     const rad = (d: number) => (d * Math.PI) / 180;
     const dLat = rad(lat2 - lat1);

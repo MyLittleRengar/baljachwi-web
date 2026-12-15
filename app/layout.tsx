@@ -8,6 +8,8 @@ const siteUrl =
     : "http://localhost:3000");
 
 export const metadata: Metadata = {
+  icons: { apple: "/icons/180" },
+  appleWebApp: { capable: true, title: "발자취", statusBarStyle: "default" },
   metadataBase: new URL(siteUrl),
   title: "발자취",
   description: "내 이동 경로 기록",
@@ -18,6 +20,7 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#F6F6F7" },
     { media: "(prefers-color-scheme: dark)", color: "#0D0E10" },
   ],
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
