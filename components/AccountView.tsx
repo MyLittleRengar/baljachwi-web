@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import StorageSection from "@/components/StorageSection";
 
 export default function AccountView({ session }: { session: Session }) {
     const email = session.user.email ?? "";
@@ -79,6 +80,8 @@ export default function AccountView({ session }: { session: Session }) {
                     <p className="hint">로그인 방식: {providerText}</p>
                 </div>
             </section>
+
+            <StorageSection />
 
             <section>
                 <h3>비밀번호 변경</h3>
