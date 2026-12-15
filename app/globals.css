@@ -1372,3 +1372,21 @@ button.danger:hover {
     padding-bottom: calc(6px + env(safe-area-inset-bottom));
   }
 }
+
+.usage {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.usage-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  min-width: 2px;
+}
+
+.usage-fill.warn {
+  background: var(--danger);
+}
