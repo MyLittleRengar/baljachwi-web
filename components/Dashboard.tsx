@@ -240,6 +240,9 @@ export default function Dashboard({ email }: { email: string }) {
                     <strong>발자취</strong>
                     <span className="email">{email}</span>
                     <div className="actions">
+                        <Link href="/home" className="btn">
+                            홈
+                        </Link>
                         <Link href="/stats" className="btn">
                             통계
                         </Link>

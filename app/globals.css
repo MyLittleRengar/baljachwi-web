@@ -1390,3 +1390,540 @@ button.danger:hover {
 .usage-fill.warn {
   background: var(--danger);
 }
+
+/* ───────── 홈 대시보드 ───────── */
+.home {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 20px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.home-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.home-date .dow {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.home-date .day {
+  font-size: clamp(28px, 5vw, 40px);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.home-nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 14px;
+}
+
+.hcard {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.span-4 {
+  grid-column: span 4;
+}
+
+.span-5 {
+  grid-column: span 5;
+}
+
+.span-7 {
+  grid-column: span 7;
+}
+
+.span-8 {
+  grid-column: span 8;
+}
+
+.span-12 {
+  grid-column: span 12;
+}
+
+.hcard h3 {
+  font-size: 15px;
+}
+
+.hcard .sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: 2px 0 0;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.link-btn {
+  font-size: 13px;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+/* 이번 주 */
+.week-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.big {
+  font-size: clamp(44px, 7vw, 64px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.big .unit {
+  font-size: clamp(16px, 2.4vw, 22px);
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 6px;
+  letter-spacing: -0.02em;
+}
+
+.sub2 {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+select.goal {
+  height: 26px;
+  font-size: 12.5px;
+  padding: 0 24px 0 10px;
+  background-color: var(--surface-2);
+  border-color: transparent;
+}
+
+.ring {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex: none;
+}
+
+.ring svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ring-track {
+  stroke: var(--line);
+}
+
+.ring-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.7s ease;
+}
+
+.ring span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekbars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  height: 112px;
+}
+
+.wbar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+
+.wbar-area {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.wbar {
+  width: 100%;
+  max-width: 30px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  transition: height 0.4s ease;
+}
+
+.wbar.has {
+  background: var(--accent-soft-2);
+}
+
+.wbar.today {
+  background: var(--accent);
+}
+
+.wbar-col span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wbar-col .today-label {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* 도넛 */
+.donut-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.donut {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  flex: none;
+}
+
+.donut svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+
+.donut-center b {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.donut-center span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 120px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.legend-item i {
+  flex: none;
+}
+
+.legend-item .grow {
+  flex: 1;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* 최근 기록 */
+.recent {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x proximity;
+}
+
+.rcard {
+  flex: 0 0 176px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-decoration: none;
+  color: inherit;
+  scroll-snap-align: start;
+  transition: background 0.12s;
+}
+
+.rcard:hover {
+  background: var(--surface-2);
+}
+
+.thumb {
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  background: var(--surface-2);
+  border-radius: 12px;
+  display: block;
+}
+
+.rname {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
+.rmeta {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rmeta i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.rdist {
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* 활동 달력 */
+.heat-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.heat-months {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), 1fr);
+  gap: 3px;
+  height: 14px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.heat-months span {
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.heat {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), 1fr);
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+  gap: 3px;
+}
+
+.hcell {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: var(--surface-2);
+  display: block;
+}
+
+.hcell.l1 {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.hcell.l2 {
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.hcell.l3 {
+  background: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+.hcell.l4 {
+  background: var(--accent);
+}
+
+.hcell.off {
+  background: transparent;
+}
+
+.heat-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.heat-legend .hcell {
+  width: 12px;
+  height: 12px;
+}
+
+/* 기록 */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tile {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tile b {
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.rec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.rec-row:hover {
+  background: var(--accent-soft);
+}
+
+.rec-row>span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rec-row small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.rec-row b {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-row em {
+  font-style: normal;
+  font-weight: 650;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+@media (max-width: 900px) {
+
+  .span-4,
+  .span-5,
+  .span-7,
+  .span-8 {
+    grid-column: span 12;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .ring-fill,
+  .wbar {
+    transition: none;
+  }
+}
