@@ -8,7 +8,10 @@ const siteUrl =
     : "http://localhost:3000");
 
 export const metadata: Metadata = {
-  icons: { apple: "/icons/180" },
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    apple: "/icons/180",
+  },
   appleWebApp: { capable: true, title: "발자취", statusBarStyle: "default" },
   metadataBase: new URL(siteUrl),
   title: "발자취",
