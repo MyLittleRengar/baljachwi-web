@@ -10,6 +10,7 @@ export type Trip = {
     share_privacy_m?: number;
     share_view_count?: number;
     share_last_viewed_at?: number;
+    share_stop_on_end?: boolean;
 };
 
 export type Point = {

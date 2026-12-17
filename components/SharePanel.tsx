@@ -22,6 +22,7 @@ export default function SharePanel({ trip, onChanged }: { trip: Trip; onChanged:
     const [msg, setMsg] = useState<string | null>(null);
     const [privacy, setPrivacy] = useState(trip.share_privacy_m ?? 0); // 새 링크를 만들 때 쓸 값
     const [newExpiryDays, setNewExpiryDays] = useState(0);
+    const [newStop, setNewStop] = useState(false);
 
     useEffect(() => {
         setPrivacy(trip.share_privacy_m ?? 0);
@@ -37,6 +38,7 @@ export default function SharePanel({ trip, onChanged }: { trip: Trip; onChanged:
         regenerate?: boolean;
         expires?: number | null; // null이면 유지, 0이면 만료 없음
         privacy?: number | null; // null이면 유지
+        stopOnEnd?: boolean | null;
     }) {
         setBusy(true);
         setMsg(null);
@@ -143,6 +145,18 @@ export default function SharePanel({ trip, onChanged }: { trip: Trip; onChanged:
                                 </select>
                             </div>
                             <div className="field">
+                                <label className="check">
+                                    <input
+                                        type="checkbox"
+                                        checked={trip.share_stop_on_end ?? false}
+                                        disabled={busy}
+                                        onChange={(e) => call({ enable: true, stopOnEnd: e.target.checked })}
+                                    />
+                                    기록이 끝나면 공유 중지
+                                </label>
+                                {trip.ended_at == null && (
+                                    <p className="hint">기록 중이라서 이 링크를 연 사람이 내 현재 위치를 실시간으로 볼 수 있어요.</p>
+                                )}
                                 <label>프라이버시 구역 (시작·끝 주변 숨김)</label>
                                 <select value={privacy} onChange={(e) => setPrivacy(Number(e.target.value))}>
                                     {PRIVACY.map((m) => (
@@ -155,7 +169,7 @@ export default function SharePanel({ trip, onChanged }: { trip: Trip; onChanged:
                             <button
                                 className="primary"
                                 disabled={busy}
-                                onClick={() => call({ enable: true, expires: expiresFor(newExpiryDays), privacy })}
+                                onClick={() => call({ enable: true, expires: expiresFor(newExpiryDays), privacy, stopOnEnd: newStop })}
                             >
                                 {busy ? "처리 중..." : "공유 링크 만들기"}
                             </button>

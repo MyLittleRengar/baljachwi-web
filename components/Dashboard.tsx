@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MarkerPanel from "@/components/MarkerPanel";
 import SharePanel from "@/components/SharePanel";
 import StatsBar from "@/components/StatsBar";
@@ -18,6 +18,7 @@ import PlaybackBar from "@/components/PlaybackBar";
 import type { PlaybackFrame } from "@/lib/playback";
 
 const PAGE = 1000;
+const NO_TRAIL: [number, number][][] = [];
 
 async function fetchAllPoints(tripId: string): Promise<Point[]> {
     const all: Point[] = [];
@@ -68,6 +69,11 @@ export default function Dashboard({ email }: { email: string }) {
     const [playerOpen, setPlayerOpen] = useState(false);
     const [playback, setPlayback] = useState<PlaybackFrame | null>(null);
     const [follow, setFollow] = useState(false);
+    const pointsRef = useRef<Point[]>([]);
+    const [liveFollow, setLiveFollow] = useState(true);
+    useEffect(() => {
+        pointsRef.current = points;
+    });
 
     // 기록 이름 변경
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -84,6 +90,12 @@ export default function Dashboard({ email }: { email: string }) {
         () => applyFilters(trips, distances, filters),
         [trips, distances, filters]
     );
+    const liveTrip = selectedTrip && selectedTrip.ended_at == null ? selectedTrip : null;
+    const lastPoint = points.length > 0 ? points[points.length - 1] : null;
+    const livePlayback = useMemo(
+        () => (liveTrip && lastPoint ? { lat: lastPoint.latitude, lng: lastPoint.longitude, trail: NO_TRAIL } : null),
+        [liveTrip?.id, lastPoint?.recorded_at] // eslint-disable-line react-hooks/exhaustive-deps
+    );
     const stats = useMemo(
         () => (selectedTrip ? computeStats(points, selectedTrip.started_at, selectedTrip.ended_at) : null),
         [points, selectedTrip]
@@ -94,7 +106,7 @@ export default function Dashboard({ email }: { email: string }) {
         const [tripsRes, distRes] = await Promise.all([
             supabase
                 .from("trips")
-                .select("id,name,started_at,ended_at,share_token,activity_type,share_expires_at,share_privacy_m,share_view_count,share_last_viewed_at")
+                .select("id,name,started_at,ended_at,share_token,activity_type,share_expires_at,share_privacy_m,share_view_count,share_last_viewed_at,share_stop_on_end")
                 .eq("deleted_at", 0)
                 .order("started_at", { ascending: false }),
             supabase.rpc("get_trip_stats"),
@@ -124,29 +136,29 @@ export default function Dashboard({ email }: { email: string }) {
     }, [loadTrips]);
 
     useEffect(() => {
-        if (!selected) return;
-        let cancelled = false;
-        setLoading(true);
-        setError(null);
-        setPoints([]);
-        setMarkers([]);
-        setAddMode(false);
-        setDraft(null);
-        setEditingMarker(null);
-        setPlayerOpen(false);
-        setPlayback(null);
-        Promise.all([fetchAllPoints(selected), fetchMarkers(selected)])
-            .then(([pts, mk]) => {
-                if (cancelled) return;
-                setPoints(pts);
-                setMarkers(mk);
-            })
-            .catch((e) => !cancelled && setError(e.message))
-            .finally(() => !cancelled && setLoading(false));
+        if (!selected || !liveTrip) return;
+        let stopped = false;
+        const id = setInterval(async () => {
+            const pts = pointsRef.current;
+            const last = pts.length > 0 ? pts[pts.length - 1].recorded_at : 0;
+            const { data } = await supabase
+                .from("track_points")
+                .select("latitude,longitude,recorded_at,segment")
+                .eq("trip_id", selected)
+                .gt("recorded_at", last)
+                .order("recorded_at", { ascending: true })
+                .limit(1000);
+            if (stopped) return;
+            if (data && data.length > 0) setPoints((p) => [...p, ...(data as Point[])]);
+            // 기록이 끝났는지 확인
+            const { data: t } = await supabase.from("trips").select("ended_at").eq("id", selected).single();
+            if (!stopped && t && t.ended_at != null) loadTrips();
+        }, 8000);
         return () => {
-            cancelled = true;
+            stopped = true;
+            clearInterval(id);
         };
-    }, [selected]);
+    }, [selected, liveTrip?.id, loadTrips]); // eslint-disable-line react-hooks/exhaustive-deps
 
     async function saveName(id: string) {
         const name = editName.trim().slice(0, 50);
@@ -354,8 +366,8 @@ export default function Dashboard({ email }: { email: string }) {
                     points={points}
                     markers={mapMarkers}
                     fitKey={selected}
-                    playback={playback}
-                    follow={follow}
+                    playback={playerOpen ? playback : livePlayback}
+                    follow={playerOpen ? follow : liveFollow && !!livePlayback}
                     onMapClick={(lat, lng) => {
                         if (addMode) setDraft({ lat, lng });
                     }}
@@ -364,8 +376,19 @@ export default function Dashboard({ email }: { email: string }) {
                     }}
 
                 />
+                {liveTrip && lastPoint && !playerOpen && (
+                    <div className="live-badge">
+                        <i />
+                        실시간 · {new Date(lastPoint.recorded_at).toLocaleTimeString("ko-KR", { hour12: false })} 기준
+                    </div>
+                )}
                 {selectedTrip && (
                     <div className="map-tools">
+                        {liveTrip && !playerOpen && (
+                            <button onClick={() => setLiveFollow(!liveFollow)}>
+                                {liveFollow ? "따라가기 끄기" : "따라가기 켜기"}
+                            </button>
+                        )}
                         {!loading && points.length >= 2 && (
                             <button
                                 onClick={() => {
