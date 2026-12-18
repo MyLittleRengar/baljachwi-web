@@ -1970,3 +1970,120 @@ select.goal {
     bottom: 64px;
   }
 }
+
+/* ───────── 회고 페이지 ───────── */
+.reflect-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.reflect-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reflect-editor {
+  gap: 10px;
+}
+
+.mood-row {
+  display: flex;
+  gap: 8px;
+}
+
+.mood-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border-color: transparent;
+}
+
+.mood-btn.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.reflect-input {
+  font: inherit;
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.reflect-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reflect-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.reflect-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reflect-item {
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 8px 10px;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 400;
+}
+
+.reflect-item.sel {
+  background: var(--accent-soft);
+}
+
+.reflect-mood {
+  font-size: 18px;
+  width: 24px;
+  text-align: center;
+}
+
+.reflect-day {
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.reflect-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .reflect-grid {
+    grid-template-columns: 1fr;
+  }
+}

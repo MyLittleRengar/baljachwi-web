@@ -255,6 +255,9 @@ export default function Dashboard({ email }: { email: string }) {
                         <Link href="/home" className="btn">
                             홈
                         </Link>
+                        <Link href="/reflect" className="btn">
+                            회고
+                        </Link>
                         <Link href="/stats" className="btn">
                             통계
                         </Link>

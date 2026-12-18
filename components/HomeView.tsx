@@ -253,6 +253,7 @@ export default function HomeView({ email }: { email: string }) {
                 </div>
                 <nav className="home-nav">
                     <Link href="/" className="btn">지도</Link>
+                    <Link href="/reflect" className="btn">회고</Link>
                     <Link href="/stats" className="btn">통계</Link>
                     <Link href="/explore" className="btn">전체 지도</Link>
                     <Link href="/account" className="btn">계정</Link>
