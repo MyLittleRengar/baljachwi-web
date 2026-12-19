@@ -61,3 +61,39 @@ export async function deleteReflection(day: string) {
     const { error } = await supabase.from("daily_reflections").delete().eq("day", day);
     if (error) throw new Error(error.message);
 }
+
+
+/** 한 달 중 발자취 기록이 있는 날짜별 개수 (브라우저 시간 기준) */
+export async function fetchTripDays(month: string): Promise<Record<string, number>> {
+    const [y, m] = month.split("-").map(Number);
+    const start = new Date(y, m - 1, 1).getTime();
+    const end = new Date(y, m, 1).getTime();
+    const { data, error } = await supabase
+        .from("trips")
+        .select("started_at")
+        .eq("deleted_at", 0)
+        .gte("started_at", start)
+        .lt("started_at", end);
+    if (error) throw new Error(error.message);
+    const out: Record<string, number> = {};
+    (data as { started_at: number }[]).forEach((t) => {
+        const k = dayKey(new Date(t.started_at));
+        out[k] = (out[k] ?? 0) + 1;
+    });
+    return out;
+}
+
+/** 회고 내용(키워드)과 기분으로 전체 기간을 검색한다. 최신순 최대 50건 */
+export async function searchReflections(q: string, mood: number | null): Promise<Reflection[]> {
+    let query = supabase
+        .from("daily_reflections")
+        .select("id,day,body,mood,updated_at")
+        .order("day", { ascending: false })
+        .limit(50);
+    const term = q.trim();
+    if (term) query = query.ilike("body", `%${term.replace(/[\\%_]/g, "\\$&")}%`);
+    if (mood !== null) query = query.eq("mood", mood);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return data as Reflection[];
+}

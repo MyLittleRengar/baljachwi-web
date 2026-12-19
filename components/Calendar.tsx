@@ -3,6 +3,7 @@
 type Props = {
     month: string; // "YYYY-MM"
     counts: Record<string, number>;
+    extra?: Record<string, number>; // 보조 점(다른 색)
     selectedDay: string | null;
     onMonth: (month: string) => void;
     onDay: (day: string | null) => void;
@@ -10,7 +11,7 @@ type Props = {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export default function Calendar({ month, counts, selectedDay, onMonth, onDay }: Props) {
+export default function Calendar({ month, counts, extra, selectedDay, onMonth, onDay }: Props) {
     const [y, m] = month.split("-").map(Number);
     const offset = new Date(y, m - 1, 1).getDay(); // 일요일 = 0
     const days = new Date(y, m, 0).getDate();
@@ -44,6 +45,7 @@ export default function Calendar({ month, counts, selectedDay, onMonth, onDay }:
                     if (!d) return <span key={i} />;
                     const key = `${y}-${pad(m)}-${pad(d)}`;
                     const n = counts[key] ?? 0;
+                    const x = extra?.[key] ?? 0;
                     const sel = selectedDay === key;
                     return (
                         <button
@@ -52,7 +54,12 @@ export default function Calendar({ month, counts, selectedDay, onMonth, onDay }:
                             onClick={() => onDay(sel ? null : key)}
                         >
                             {d}
-                            {n > 0 && <i>●</i>}
+                            {(n > 0 || x > 0) && (
+                                <span className="cal-dots">
+                                    {n > 0 && <i>●</i>}
+                                    {x > 0 && <i className="x">●</i>}
+                                </span>
+                            )}
                         </button>
                     );
                 })}

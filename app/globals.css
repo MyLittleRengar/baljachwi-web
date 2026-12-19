@@ -2259,3 +2259,32 @@ select.goal {
 .tl-disconnect {
   align-self: flex-start;
 }
+
+
+/* 회고 페이지: 달력 보조 점과 검색 */
+.cal-dots {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.cal-day i.x,
+.cal-key.x {
+  color: #f59e0b;
+}
+
+.cal-day.sel i.x {
+  color: var(--on-accent);
+}
+
+.cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cal-key {
+  font-size: 9px;
+  color: var(--accent);
+}

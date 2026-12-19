@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Calendar from "@/components/Calendar";
 import DayTimeline from "@/components/DayTimeline";
+import ReflectSearch from "@/components/ReflectSearch";
 import {
     BODY_MAX,
     MOODS,
     dayKey,
     deleteReflection,
     fetchMonth,
+    fetchTripDays,
     formatDay,
     monthKey,
     saveReflection,
@@ -23,6 +25,7 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
     const [month, setMonth] = useState(monthKey(new Date()));
     const [day, setDay] = useState(today);
     const [items, setItems] = useState<Reflection[]>([]);
+    const [tripDays, setTripDays] = useState<Record<string, number>>({});
     const [loaded, setLoaded] = useState(false);
     const [body, setBody] = useState("");
     const [mood, setMood] = useState<number | null>(null);
@@ -51,6 +54,21 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
         };
     }, [month]);
 
+    // 그 달에 발자취 기록이 있는 날(달력 보조 점)
+    useEffect(() => {
+        let cancelled = false;
+        fetchTripDays(month)
+            .then((d) => {
+                if (!cancelled) setTripDays(d);
+            })
+            .catch(() => {
+                if (!cancelled) setTripDays({});
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [month]);
+
     const current = useMemo(() => items.find((r) => r.day === day) ?? null, [items, day]);
     const counts = useMemo(() => Object.fromEntries(items.map((r) => [r.day, 1])), [items]);
 
@@ -65,6 +83,20 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
         setMonth(next);
         setDay(next === monthKey(new Date()) ? today : `${next}-01`);
         setNotice(null);
+    }
+
+    function goToday() {
+        setMonth(monthKey(new Date()));
+        setDay(today);
+        setNotice(null);
+    }
+
+    // 검색 결과에서 고른 날짜로 이동한다
+    function jumpTo(target: string) {
+        setMonth(target.slice(0, 7));
+        setDay(target);
+        setNotice(null);
+        window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function pickDay(next: string | null) {
@@ -120,7 +152,22 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
 
             <div className="reflect-grid">
                 <section className="reflect-card">
-                    <Calendar month={month} counts={counts} selectedDay={day} onMonth={changeMonth} onDay={pickDay} />
+                    <Calendar
+                        month={month}
+                        counts={counts}
+                        extra={tripDays}
+                        selectedDay={day}
+                        onMonth={changeMonth}
+                        onDay={pickDay}
+                    />
+                    <div className="cal-foot">
+                        <span className="hint">
+                            <span className="cal-key">●</span> 회고 <span className="cal-key x">●</span> 발자취
+                        </span>
+                        <button type="button" onClick={goToday} disabled={month === monthKey(new Date()) && day === today}>
+                            오늘
+                        </button>
+                    </div>
                 </section>
 
                 <section className="reflect-card reflect-editor">
@@ -174,6 +221,8 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
             </div>
 
             <DayTimeline day={day} reflection={current} />
+
+            <ReflectSearch onPick={jumpTo} />
 
             <section className="reflect-card">
                 <h3>
