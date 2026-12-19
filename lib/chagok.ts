@@ -1,0 +1,38 @@
+import { createClient } from "@supabase/supabase-js";
+
+// 가계부(Chagok)는 별도 Supabase 프로젝트라서 클라이언트와 로그인 세션을 따로 둔다.
+export const chagok = createClient(
+    process.env.NEXT_PUBLIC_CHAGOK_URL ?? "https://invalid.local",
+    process.env.NEXT_PUBLIC_CHAGOK_ANON_KEY ?? "invalid",
+    { auth: { storageKey: "chagok-auth", persistSession: true, autoRefreshToken: true } },
+);
+
+export const chagokConfigured = Boolean(process.env.NEXT_PUBLIC_CHAGOK_URL && process.env.NEXT_PUBLIC_CHAGOK_ANON_KEY);
+
+export type DayTx = {
+    id: string;
+    amount: number;
+    type: "expense" | "income" | "transfer";
+    merchant: string;
+    occurred_at: string;
+    memo: string | null;
+    categories: { name: string; emoji: string | null } | null;
+};
+
+export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+
+/** 해당 날짜(브라우저 시간 기준)의 가계부 거래를 시간순으로 가져온다 */
+export async function fetchDayTx(day: string): Promise<DayTx[]> {
+    const [y, m, d] = day.split("-").map(Number);
+    const start = new Date(y, m - 1, d).toISOString();
+    const end = new Date(y, m - 1, d + 1).toISOString();
+    const { data, error } = await chagok
+        .from("transactions")
+        .select("id,amount,type,merchant,occurred_at,memo,categories(name,emoji)")
+        .is("deleted_at", null)
+        .gte("occurred_at", start)
+        .lt("occurred_at", end)
+        .order("occurred_at", { ascending: true });
+    if (error) throw new Error(error.message);
+    return data as unknown as DayTx[];
+}

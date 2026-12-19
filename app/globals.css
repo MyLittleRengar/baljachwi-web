@@ -2149,3 +2149,29 @@ select.goal {
   align-items: flex-end;
   font-variant-numeric: tabular-nums;
 }
+
+/* 회고 페이지: 이 날의 지출 */
+.expense-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.expense-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+}
+
+.expense-emoji {
+  width: 24px;
+  text-align: center;
+  font-size: 18px;
+  flex: none;
+}
+
+.expense-in {
+  color: var(--accent);
+}

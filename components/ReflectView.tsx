@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Calendar from "@/components/Calendar";
 import DayTrips from "@/components/DayTrips";
+import ExpenseCard from "@/components/ExpenseCard";
 import {
     BODY_MAX,
     MOODS,
@@ -174,6 +175,7 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
             </div>
 
             <DayTrips day={day} />
+            <ExpenseCard day={day} />
 
             <section className="reflect-card">
                 <h3>
