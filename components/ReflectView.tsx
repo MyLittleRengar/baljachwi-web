@@ -8,18 +8,23 @@ import PeriodSummary from "@/components/PeriodSummary";
 import ReflectSearch from "@/components/ReflectSearch";
 import {
     BODY_MAX,
+    EMOTIONS,
+    EMOTION_MAX,
     MOODS,
     dayKey,
     deleteReflection,
+    emotionOf,
     fetchMonth,
     fetchTripDays,
     formatDay,
     monthKey,
+    promptFor,
     saveReflection,
     type Reflection,
 } from "@/lib/reflections";
 
 const moodOf = (value: number | null) => MOODS.find((m) => m.value === value);
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 export default function ReflectView({ email, userId }: { email: string; userId: string }) {
     const today = dayKey(new Date());
@@ -30,6 +35,7 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
     const [loaded, setLoaded] = useState(false);
     const [body, setBody] = useState("");
     const [mood, setMood] = useState<number | null>(null);
+    const [emotions, setEmotions] = useState<string[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -73,11 +79,27 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
     const current = useMemo(() => items.find((r) => r.day === day) ?? null, [items, day]);
     const counts = useMemo(() => Object.fromEntries(items.map((r) => [r.day, 1])), [items]);
 
+    // 이 달의 기록 요약(상단 카드)
+    const monthStats = useMemo(() => {
+        const rated = items.filter((r) => r.mood != null);
+        const avg = rated.length ? rated.reduce((s, r) => s + (r.mood ?? 0), 0) / rated.length : null;
+        const emo = new Map<string, number>();
+        items.forEach((r) => r.emotions.forEach((k) => emo.set(k, (emo.get(k) ?? 0) + 1)));
+        const top = [...emo.entries()].sort((a, b) => b[1] - a[1])[0];
+        return {
+            days: items.length,
+            avg,
+            avgMood: avg == null ? null : MOODS[Math.min(4, Math.max(0, Math.round(avg) - 1))],
+            top: top ? { emotion: emotionOf(top[0]), n: top[1] } : null,
+        };
+    }, [items]);
+
     // 날짜를 고르거나 저장된 내용이 바뀌면 입력칸을 맞춘다
     useEffect(() => {
         if (!loaded) return;
         setBody(current?.body ?? "");
         setMood(current?.mood ?? null);
+        setEmotions(current?.emotions ?? []);
     }, [day, current, loaded]);
 
     function changeMonth(next: string) {
@@ -106,15 +128,30 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
         setNotice(null);
     }
 
-    const dirty = body !== (current?.body ?? "") || mood !== (current?.mood ?? null);
-    const canSave = !busy && loaded && dirty && (body.trim().length > 0 || mood !== null);
+    function toggleEmotion(key: string) {
+        setNotice(null);
+        setEmotions((prev) => {
+            if (prev.includes(key)) return prev.filter((k) => k !== key);
+            if (prev.length >= EMOTION_MAX) {
+                setNotice(`감정은 최대 ${EMOTION_MAX}개까지 고를 수 있어요`);
+                return prev;
+            }
+            return [...prev, key];
+        });
+    }
+
+    const dirty =
+        body !== (current?.body ?? "") ||
+        mood !== (current?.mood ?? null) ||
+        !sameList(emotions, current?.emotions ?? []);
+    const canSave = !busy && loaded && dirty && (body.trim().length > 0 || mood !== null || emotions.length > 0);
 
     async function save() {
         setBusy(true);
         setError(null);
         setNotice(null);
         try {
-            const row = await saveReflection(userId, day, body.trim(), mood);
+            const row = await saveReflection(userId, day, body.trim(), mood, emotions);
             setItems((prev) => [row, ...prev.filter((r) => r.day !== row.day)].sort((a, b) => b.day.localeCompare(a.day)));
             setNotice("저장했어요");
         } catch (e) {
@@ -151,6 +188,29 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
                 <span className="email">{email}</span>
             </header>
 
+            <section className="reflect-hero">
+                <div>
+                    <p className="hint">
+                        {y}년 {m}월
+                    </p>
+                    <h2>{monthStats.days > 0 ? `${monthStats.days}일 기록했어요` : "이번 달 첫 회고를 남겨보세요"}</h2>
+                </div>
+                {monthStats.days > 0 && (
+                    <div className="hero-stats">
+                        {monthStats.avgMood && monthStats.avg != null && (
+                            <span>
+                                평균 기분 <b>{monthStats.avgMood.emoji}</b> {monthStats.avg.toFixed(1)}
+                            </span>
+                        )}
+                        {monthStats.top?.emotion && (
+                            <span>
+                                가장 많이 느낀 감정 <b>{monthStats.top.emotion.emoji}</b> {monthStats.top.emotion.label}
+                            </span>
+                        )}
+                    </div>
+                )}
+            </section>
+
             <div className="reflect-grid">
                 <section className="reflect-card">
                     <Calendar
@@ -173,34 +233,62 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
 
                 <section className="reflect-card reflect-editor">
                     <h3>{formatDay(day)}</h3>
-                    <p className="hint">{day === today ? "오늘 하루는 어땠나요?" : "이 날의 한 줄 회고"}</p>
 
-                    <div className="mood-row" role="radiogroup" aria-label="기분">
-                        {MOODS.map((mo) => (
-                            <button
-                                key={mo.value}
-                                type="button"
-                                role="radio"
-                                aria-checked={mood === mo.value}
-                                aria-label={mo.label}
-                                title={mo.label}
-                                className={`mood-btn${mood === mo.value ? " on" : ""}`}
-                                onClick={() => setMood(mood === mo.value ? null : mo.value)}
-                            >
-                                {mo.emoji}
-                            </button>
-                        ))}
+                    <div className="field-block">
+                        <span className="field-label">오늘의 기분</span>
+                        <div className="mood-row" role="radiogroup" aria-label="기분">
+                            {MOODS.map((mo) => (
+                                <button
+                                    key={mo.value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={mood === mo.value}
+                                    aria-label={mo.label}
+                                    title={mo.label}
+                                    className={`mood-btn${mood === mo.value ? " on" : ""}`}
+                                    onClick={() => setMood(mood === mo.value ? null : mo.value)}
+                                >
+                                    {mo.emoji}
+                                </button>
+                            ))}
+                            <span className="mood-name">{moodOf(mood)?.label ?? "선택해 주세요"}</span>
+                        </div>
                     </div>
 
-                    <textarea
-                        className="reflect-input"
-                        value={body}
-                        maxLength={BODY_MAX}
-                        rows={4}
-                        placeholder="오늘을 한 줄로 남겨보세요"
-                        onChange={(e) => setBody(e.target.value)}
-                        disabled={!loaded}
-                    />
+                    <div className="field-block">
+                        <span className="field-label">
+                            느낀 감정 <em>최대 {EMOTION_MAX}개 · {emotions.length}개 선택</em>
+                        </span>
+                        <div className="emo-grid" role="group" aria-label="감정">
+                            {EMOTIONS.map((e) => (
+                                <button
+                                    key={e.key}
+                                    type="button"
+                                    aria-pressed={emotions.includes(e.key)}
+                                    className={`emo-chip${emotions.includes(e.key) ? " on" : ""}`}
+                                    onClick={() => toggleEmotion(e.key)}
+                                >
+                                    <span>{e.emoji}</span>
+                                    {e.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="field-block">
+                        <span className="field-label">한 줄 회고</span>
+                        <p className="reflect-prompt">💭 {promptFor(day)}</p>
+                        <textarea
+                            className="reflect-input"
+                            value={body}
+                            maxLength={BODY_MAX}
+                            rows={4}
+                            placeholder="오늘을 한 줄로 남겨보세요"
+                            onChange={(e) => setBody(e.target.value)}
+                            disabled={!loaded}
+                        />
+                    </div>
+
                     <div className="reflect-foot">
                         <span className="hint">
                             {body.length}/{BODY_MAX}
@@ -234,7 +322,10 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
                 {!loaded ? (
                     <p className="hint">불러오는 중...</p>
                 ) : items.length === 0 ? (
-                    <p className="hint">이 달에는 아직 회고가 없어요.</p>
+                    <div className="reflect-empty">
+                        <span>📝</span>
+                        <p className="hint">이 달에는 아직 회고가 없어요.</p>
+                    </div>
                 ) : (
                     <ul className="reflect-list">
                         {items.map((r) => (
@@ -247,6 +338,11 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
                                     <span className="reflect-mood">{moodOf(r.mood)?.emoji ?? "·"}</span>
                                     <span className="reflect-day">{formatDay(r.day)}</span>
                                     <span className="reflect-text">{r.body || "(기분만 기록)"}</span>
+                                    {r.emotions.length > 0 && (
+                                        <span className="reflect-emos" aria-hidden="true">
+                                            {r.emotions.map((k) => emotionOf(k)?.emoji).join("")}
+                                        </span>
+                                    )}
                                 </button>
                             </li>
                         ))}

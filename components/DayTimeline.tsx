@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ACTIVITY_COLORS, activityLabel } from "@/lib/activity";
 import { won } from "@/lib/chagok";
 import { useChagokDay, useDayTrips } from "@/lib/dayData";
-import { MOODS, type Reflection } from "@/lib/reflections";
+import { MOODS, emotionOf, type Reflection } from "@/lib/reflections";
 import { formatDistance, formatElapsed } from "@/lib/stats";
 
 const clock = (ms: number) =>
@@ -40,10 +40,21 @@ export default function DayTimeline({ day, reflection }: { day: string; reflecti
             <h3>하루 타임라인</h3>
 
             <div className="tl-reflect">
-                {reflection && (reflection.body || mood) ? (
+                {reflection && (reflection.body || mood || reflection.emotions.length > 0) ? (
                     <>
                         <span className="tl-mood">{mood?.emoji ?? "📝"}</span>
-                        <p>{reflection.body || mood?.label}</p>
+                        <div className="tl-reflect-main">
+                            <p>{reflection.body || mood?.label || "감정만 기록"}</p>
+                            {reflection.emotions.length > 0 && (
+                                <div className="emo-tags">
+                                    {reflection.emotions.map((k) => (
+                                        <span key={k}>
+                                            {emotionOf(k)?.emoji} {emotionOf(k)?.label}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </>
                 ) : (
                     <p className="hint">아직 이 날의 회고가 없어요.</p>
@@ -87,8 +98,8 @@ export default function DayTimeline({ day, reflection }: { day: string; reflecti
                                             {activityLabel(it.trip.activity_type)}
                                             {it.trip.ended_at != null
                                                 ? ` · ${clock(it.trip.started_at)}–${clock(it.trip.ended_at)} · ${formatElapsed(
-                                                      it.trip.ended_at - it.trip.started_at,
-                                                  )}`
+                                                    it.trip.ended_at - it.trip.started_at,
+                                                )}`
                                                 : " · 기록 중"}
                                         </span>
                                     </div>

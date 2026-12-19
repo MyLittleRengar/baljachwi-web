@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { fetchTxBetween, won, type RangeTx } from "@/lib/chagok";
 import { useChagokReady } from "@/lib/dayData";
 import { fetchTripsBetween, type DayTrip } from "@/lib/dayTrips";
-import { MOODS, dayKey, formatDay } from "@/lib/reflections";
+import { MOODS, dayKey, emotionOf, formatDay } from "@/lib/reflections";
 import { formatDistance } from "@/lib/stats";
 import { dayStartMs, fetchMoodRange, rangeDays, type MoodRow, type Scope } from "@/lib/summaryData";
 
@@ -93,6 +93,10 @@ export default function PeriodSummary({ month, day }: { month: string; day: stri
         const avg = rated.length ? rated.reduce((s, v) => s + v, 0) / rated.length : null;
         const dist = MOODS.map((mo) => ({ ...mo, n: rated.filter((v) => v === mo.value).length }));
 
+        const emoCount = new Map<string, number>();
+        moods.forEach((r) => r.emotions.forEach((k) => emoCount.set(k, (emoCount.get(k) ?? 0) + 1)));
+        const topEmotions = [...emoCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+
         const done = trips.filter((t) => t.ended_at != null);
         const distance = done.reduce((s, t) => s + t.distance_m, 0);
         const activeDays = new Set(trips.map((t) => dayKey(new Date(t.started_at))));
@@ -117,6 +121,7 @@ export default function PeriodSummary({ month, day }: { month: string; day: stri
             rated: rated.length,
             avg,
             dist,
+            topEmotions,
             tripCount: trips.length,
             distance,
             activeDays: activeDays.size,
@@ -178,6 +183,16 @@ export default function PeriodSummary({ month, day }: { month: string; day: stri
                                     ))}
                                 </div>
                             </>
+                        )}
+                        {stats.topEmotions.length > 0 && (
+                            <div className="emo-tags">
+                                <span className="hint">자주 느낀 감정</span>
+                                {stats.topEmotions.map(([k, n]) => (
+                                    <span key={k}>
+                                        {emotionOf(k)?.emoji} {emotionOf(k)?.label} {n}
+                                    </span>
+                                ))}
+                            </div>
                         )}
                     </div>
 

@@ -27,13 +27,13 @@ export function dayStartMs(day: string): number {
     return new Date(y, m - 1, d).getTime();
 }
 
-export type MoodRow = { day: string; mood: number | null };
+export type MoodRow = { day: string; mood: number | null; emotions: string[] };
 
 /** 기간 안의 회고 기분(시작·끝 날짜 포함) */
 export async function fetchMoodRange(from: string, to: string): Promise<MoodRow[]> {
     const { data, error } = await supabase
         .from("daily_reflections")
-        .select("day,mood")
+        .select("day,mood,emotions")
         .gte("day", from)
         .lte("day", to);
     if (error) throw new Error(error.message);
