@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Calendar from "@/components/Calendar";
 import DayTimeline from "@/components/DayTimeline";
+import OnThisDay from "@/components/OnThisDay";
 import PeriodSummary from "@/components/PeriodSummary";
 import ReflectSearch from "@/components/ReflectSearch";
 import YearHeatmap from "@/components/YearHeatmap";
@@ -311,6 +312,8 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
             </div>
 
             <DayTimeline day={day} reflection={current} />
+
+            <OnThisDay day={day} onPick={jumpTo} />
 
             <PeriodSummary month={month} day={day} />
 
