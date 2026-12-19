@@ -6,6 +6,7 @@ import Calendar from "@/components/Calendar";
 import DayTimeline from "@/components/DayTimeline";
 import PeriodSummary from "@/components/PeriodSummary";
 import ReflectSearch from "@/components/ReflectSearch";
+import YearHeatmap from "@/components/YearHeatmap";
 import {
     BODY_MAX,
     EMOTIONS,
@@ -312,6 +313,8 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
             <DayTimeline day={day} reflection={current} />
 
             <PeriodSummary month={month} day={day} />
+
+            <YearHeatmap onPick={jumpTo} refreshKey={`${items.length}:${current?.updated_at ?? ""}`} />
 
             <ReflectSearch onPick={jumpTo} />
 

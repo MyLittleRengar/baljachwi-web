@@ -2489,3 +2489,113 @@ select.goal {
 .reflect-empty span {
   font-size: 32px;
 }
+
+
+/* 회고 페이지: 연간 기분 히트맵 */
+.seg-label {
+  min-width: 44px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  align-self: center;
+}
+
+.hm-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.hm {
+  --hm-size: 12px;
+  --hm-gap: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: max-content;
+}
+
+.hm-months {
+  display: grid;
+  grid-template-columns: repeat(var(--hm-cols), var(--hm-size));
+  column-gap: var(--hm-gap);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.hm-grid {
+  display: grid;
+  grid-template-rows: repeat(7, var(--hm-size));
+  grid-auto-flow: column;
+  grid-auto-columns: var(--hm-size);
+  gap: var(--hm-gap);
+}
+
+.hm .hm-cell,
+.hm-legend .hm-cell {
+  display: block;
+  width: var(--hm-size, 12px);
+  height: var(--hm-size, 12px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--surface-2);
+  flex: none;
+}
+
+.hm .hm-cell.blank {
+  background: transparent;
+}
+
+.hm .hm-cell.future {
+  opacity: 0.4;
+}
+
+.hm button.hm-cell {
+  cursor: pointer;
+}
+
+.hm button.hm-cell:hover {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.hm-cell.m0 {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.hm-cell.m1 {
+  background: #ef6b6b;
+}
+
+.hm-cell.m2 {
+  background: #f2a65a;
+}
+
+.hm-cell.m3 {
+  background: #f2d46b;
+}
+
+.hm-cell.m4 {
+  background: #8fd18b;
+}
+
+.hm-cell.m5 {
+  background: #3fb97a;
+}
+
+.hm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 12.5px;
+}
+
+.hm-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
