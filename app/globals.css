@@ -2260,7 +2260,6 @@ select.goal {
   align-self: flex-start;
 }
 
-
 /* 회고 페이지: 달력 보조 점과 검색 */
 .cal-dots {
   display: flex;
@@ -2288,7 +2287,6 @@ select.goal {
   font-size: 9px;
   color: var(--accent);
 }
-
 
 /* 회고 페이지: 주간·월간 요약 */
 .seg {
@@ -2361,7 +2359,6 @@ select.goal {
   font-size: 13px;
   color: var(--muted);
 }
-
 
 /* 회고 페이지: 상단 요약 카드, 감정 태그, 오늘의 질문 */
 .reflect-hero {
@@ -2490,7 +2487,6 @@ select.goal {
   font-size: 32px;
 }
 
-
 /* 회고 페이지: 연간 기분 히트맵 */
 .seg-label {
   min-width: 44px;
@@ -2600,7 +2596,6 @@ select.goal {
   gap: 4px;
 }
 
-
 /* 회고 페이지: 지난 오늘 */
 .otd-item {
   display: flex;
@@ -2640,4 +2635,17 @@ select.goal {
 
 .otd-item+.otd-item {
   margin-top: 8px;
+}
+
+/* 회고 페이지: 연속 기록 */
+.streak {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  order: 3;
+}
+
+.streak-main {
+  font-size: 15px;
 }

@@ -24,6 +24,7 @@ import {
     saveReflection,
     type Reflection,
 } from "@/lib/reflections";
+import { useStreaks } from "@/lib/streak";
 
 const moodOf = (value: number | null) => MOODS.find((m) => m.value === value);
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -79,6 +80,7 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
     }, [month]);
 
     const current = useMemo(() => items.find((r) => r.day === day) ?? null, [items, day]);
+    const streaks = useStreaks(`${items.length}:${current?.updated_at ?? ""}`);
     const counts = useMemo(() => Object.fromEntries(items.map((r) => [r.day, 1])), [items]);
 
     // 이 달의 기록 요약(상단 카드)
@@ -197,6 +199,21 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
                     </p>
                     <h2>{monthStats.days > 0 ? `${monthStats.days}일 기록했어요` : "이번 달 첫 회고를 남겨보세요"}</h2>
                 </div>
+                {streaks && streaks.total > 0 && (
+                    <div className="streak">
+                        <span className="streak-main">
+                            <b>🔥 {streaks.current}일</b> 연속 기록
+                        </span>
+                        <span className="hint">
+                            {!streaks.writtenToday && streaks.current > 0
+                                ? `오늘 쓰면 ${streaks.current + 1}일째예요`
+                                : !streaks.writtenToday
+                                    ? "오늘 쓰면 연속 기록이 시작돼요"
+                                    : "오늘 기록 완료"}
+                            {" · "}최장 {streaks.longest}일 · 총 {streaks.total}일
+                        </span>
+                    </div>
+                )}
                 {monthStats.days > 0 && (
                     <div className="hero-stats">
                         {monthStats.avgMood && monthStats.avg != null && (
