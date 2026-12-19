@@ -110,3 +110,34 @@ export function useChagokDay(day: string) {
 
     return { phase, txs, loaded, busy, error, login, verify, disconnect };
 }
+
+
+/** 가계부가 연결되어 거래를 읽을 수 있는 상태인지(로그인 + 2단계 인증 완료) */
+export function useChagokReady() {
+    const [ready, setReady] = useState(false);
+
+    useEffect(() => {
+        if (!chagokConfigured) return;
+        let cancelled = false;
+        const check = async () => {
+            const { data: s } = await chagok.auth.getSession();
+            if (!s.session) {
+                if (!cancelled) setReady(false);
+                return;
+            }
+            const { data: a } = await chagok.auth.mfa.getAuthenticatorAssuranceLevel();
+            const needMfa = !!a && a.nextLevel === "aal2" && a.currentLevel !== "aal2";
+            if (!cancelled) setReady(!needMfa);
+        };
+        void check();
+        const { data: sub } = chagok.auth.onAuthStateChange(() => {
+            setTimeout(() => void check(), 0);
+        });
+        return () => {
+            cancelled = true;
+            sub.subscription.unsubscribe();
+        };
+    }, []);
+
+    return ready;
+}

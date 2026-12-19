@@ -5,12 +5,8 @@ export type DayTrip = Pick<Trip, "id" | "name" | "started_at" | "ended_at" | "ac
     distance_m: number;
 };
 
-/** 해당 날짜(브라우저 시간 기준)에 시작한 발자취 기록을 시간순으로 가져온다 */
-export async function fetchDayTrips(day: string): Promise<DayTrip[]> {
-    const [y, m, d] = day.split("-").map(Number);
-    const start = new Date(y, m - 1, d).getTime();
-    const end = new Date(y, m - 1, d + 1).getTime();
-
+/** 시작 시각(ms)이 [start, end) 안에 있는 발자취 기록을 시간순으로 가져온다 */
+export async function fetchTripsBetween(start: number, end: number): Promise<DayTrip[]> {
     const [t, s] = await Promise.all([
         supabase
             .from("trips")
@@ -31,4 +27,10 @@ export async function fetchDayTrips(day: string): Promise<DayTrip[]> {
         ...trip,
         distance_m: dist.get(trip.id) ?? 0,
     }));
+}
+
+/** 해당 날짜(브라우저 시간 기준)에 시작한 발자취 기록 */
+export async function fetchDayTrips(day: string): Promise<DayTrip[]> {
+    const [y, m, d] = day.split("-").map(Number);
+    return fetchTripsBetween(new Date(y, m - 1, d).getTime(), new Date(y, m - 1, d + 1).getTime());
 }

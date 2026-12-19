@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Calendar from "@/components/Calendar";
 import DayTimeline from "@/components/DayTimeline";
+import PeriodSummary from "@/components/PeriodSummary";
 import ReflectSearch from "@/components/ReflectSearch";
 import {
     BODY_MAX,
@@ -221,6 +222,8 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
             </div>
 
             <DayTimeline day={day} reflection={current} />
+
+            <PeriodSummary month={month} day={day} />
 
             <ReflectSearch onPick={jumpTo} />
 

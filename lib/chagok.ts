@@ -36,3 +36,18 @@ export async function fetchDayTx(day: string): Promise<DayTx[]> {
     if (error) throw new Error(error.message);
     return data as unknown as DayTx[];
 }
+
+
+export type RangeTx = Pick<DayTx, "amount" | "type" | "occurred_at">;
+
+/** 기간 안의 거래(금액·종류·시각만). 시작 포함, 끝 미포함 */
+export async function fetchTxBetween(startIso: string, endIso: string): Promise<RangeTx[]> {
+    const { data, error } = await chagok
+        .from("transactions")
+        .select("amount,type,occurred_at")
+        .is("deleted_at", null)
+        .gte("occurred_at", startIso)
+        .lt("occurred_at", endIso);
+    if (error) throw new Error(error.message);
+    return data as RangeTx[];
+}
