@@ -34,7 +34,10 @@ export const EMOTIONS = [
     { key: "sad", emoji: "😢", label: "슬픔" },
     { key: "lonely", emoji: "🥺", label: "외로움" },
     { key: "angry", emoji: "😡", label: "화남" },
-];
+    { key: "blah", emoji: "😒", label: "별로" },
+    { key: "mixed_emotions", emoji: "🤐", label: "복잡함" },
+]
+
 
 export const EMOTION_MAX = 3;
 
