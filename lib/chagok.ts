@@ -51,3 +51,23 @@ export async function fetchTxBetween(startIso: string, endIso: string): Promise<
     if (error) throw new Error(error.message);
     return data as RangeTx[];
 }
+
+/** 기간 안의 모든 거래. 한 번에 1000건 제한이 있어서 나눠서 가져온다 */
+export async function fetchTxAll(startIso: string, endIso: string): Promise<RangeTx[]> {
+    const pageSize = 1000;
+    const out: RangeTx[] = [];
+    for (let from = 0; ; from += pageSize) {
+        const { data, error } = await chagok
+            .from("transactions")
+            .select("amount,type,occurred_at")
+            .is("deleted_at", null)
+            .gte("occurred_at", startIso)
+            .lt("occurred_at", endIso)
+            .order("occurred_at", { ascending: true })
+            .range(from, from + pageSize - 1);
+        if (error) throw new Error(error.message);
+        out.push(...(data as RangeTx[]));
+        if (!data || data.length < pageSize) break;
+    }
+    return out;
+}
