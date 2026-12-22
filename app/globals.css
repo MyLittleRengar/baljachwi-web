@@ -2911,3 +2911,43 @@ select.goal {
   display: flex;
   justify-content: center;
 }
+
+/* 지도: 이 날의 회고, 회고 타임라인의 지도 링크 */
+.trip-reflect {
+  position: relative;
+}
+
+.trip-reflect>button {
+  box-shadow: var(--shadow-sm);
+}
+
+.trip-reflect-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(320px, 80vw);
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.trip-reflect-body {
+  margin: 0;
+  word-break: keep-all;
+}
+
+.tl-map {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.tl-map:hover {
+  text-decoration: underline;
+}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MarkerPanel from "@/components/MarkerPanel";
 import SharePanel from "@/components/SharePanel";
 import StatsBar from "@/components/StatsBar";
+import TripReflection from "@/components/TripReflection";
 import TripMap from "@/components/TripMap";
 import { activityLabel } from "@/lib/activity";
 import { supabase } from "@/lib/supabase";
@@ -402,6 +403,7 @@ export default function Dashboard({ email }: { email: string }) {
                                 {playerOpen ? "재생 닫기" : "재생"}
                             </button>
                         )}
+                        <TripReflection trip={selectedTrip} />
                         {!loading && <ExportMenu trip={selectedTrip} points={points} markers={markers} />}
                         <SharePanel trip={selectedTrip} onChanged={loadTrips} />
                     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ACTIVITY_COLORS, activityLabel } from "@/lib/activity";
 import { won } from "@/lib/chagok";
@@ -101,6 +102,10 @@ export default function DayTimeline({ day, reflection }: { day: string; reflecti
                                                     it.trip.ended_at - it.trip.started_at,
                                                 )}`
                                                 : " · 기록 중"}
+                                            {" · "}
+                                            <Link href={`/?trip=${it.trip.id}`} className="tl-map">
+                                                지도에서 보기
+                                            </Link>
                                         </span>
                                     </div>
                                     <b className="tl-num">{formatDistance(it.trip.distance_m)}</b>

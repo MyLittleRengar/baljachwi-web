@@ -43,6 +43,15 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
 
+    // 지도 등에서 /reflect?day=YYYY-MM-DD로 들어오면 그 날짜를 연다
+    useEffect(() => {
+        const q = new URLSearchParams(window.location.search).get("day");
+        if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) {
+            setMonth(q.slice(0, 7));
+            setDay(q);
+        }
+    }, []);
+
     // 달이 바뀌면 그 달의 회고를 다시 가져온다
     useEffect(() => {
         let cancelled = false;
