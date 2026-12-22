@@ -1,0 +1,143 @@
+import { EMOTIONS, formatDay, type Reflection } from "./reflections";
+import { supabase } from "./supabase";
+
+export type BackupRow = { day: string; body: string; mood: number | null; emotions: string[] };
+
+const MOOD_LABELS: Record<number, string> = {
+    1: "😞 힘들어요",
+    2: "😕 별로예요",
+    3: "😐 보통이에요",
+    4: "🙂 좋아요",
+    5: "😄 최고예요",
+};
+
+const emotionText = (keys: string[]) =>
+    keys
+        .map((k) => {
+            const e = EMOTIONS.find((x) => x.key === k);
+            return e ? `${e.emoji} ${e.label}` : k;
+        })
+        .join(", ");
+
+/** 내 모든 회고를 날짜순으로 가져온다. 한 번에 1000건 제한이 있어서 나눠서 가져온다 */
+export async function fetchAllReflections(): Promise<Reflection[]> {
+    const pageSize = 1000;
+    const out: Reflection[] = [];
+    for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+            .from("daily_reflections")
+            .select("id,day,body,mood,emotions,updated_at")
+            .order("day", { ascending: true })
+            .range(from, from + pageSize - 1);
+        if (error) throw new Error(error.message);
+        out.push(...(data as Reflection[]));
+        if (!data || data.length < pageSize) break;
+    }
+    return out;
+}
+
+export function toMarkdown(rows: Reflection[], exportedOn: string): string {
+    const lines = ["# 회고록", "", `내보낸 날짜: ${exportedOn} · 총 ${rows.length}일`, ""];
+    let currentMonth = "";
+    rows.forEach((r) => {
+        const month = r.day.slice(0, 7);
+        if (month !== currentMonth) {
+            currentMonth = month;
+            lines.push(`## ${r.day.slice(0, 4)}년 ${Number(r.day.slice(5, 7))}월`, "");
+        }
+        const mood = r.mood != null ? MOOD_LABELS[r.mood] : "";
+        lines.push(`### ${formatDay(r.day)}${mood ? `  ${mood}` : ""}`);
+        if (r.emotions.length > 0) lines.push(`감정: ${emotionText(r.emotions)}`, "");
+        else lines.push("");
+        if (r.body.trim()) lines.push(r.body.trim(), "");
+    });
+    return lines.join("\n");
+}
+
+const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+
+export function toCsv(rows: Reflection[]): string {
+    const head = ["날짜", "기분(1~5)", "감정", "한 줄 회고"].map(csvCell).join(",");
+    const body = rows.map((r) =>
+        [r.day, r.mood ?? "", emotionText(r.emotions).replace(/, /g, "/"), r.body.replace(/\r?\n/g, " ")]
+            .map(csvCell)
+            .join(","),
+    );
+    // 엑셀에서 한글이 깨지지 않도록 맨 앞에 BOM을 붙인다
+    return "\uFEFF" + [head, ...body].join("\r\n");
+}
+
+export function toJson(rows: Reflection[]): string {
+    return JSON.stringify(
+        {
+            app: "baljachwi-reflect",
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            reflections: rows.map((r) => ({ day: r.day, mood: r.mood, emotions: r.emotions, body: r.body })),
+        },
+        null,
+        2,
+    );
+}
+
+export type ParsedBackup = { rows: BackupRow[]; skipped: number };
+
+/** "2026-02-31"처럼 달력에 없는 날짜는 걸러낸다 */
+function isRealDay(day: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+    const [y, m, d] = day.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+/** 내보낸 JSON 백업 파일을 읽어 올바른 행만 골라낸다. 같은 날짜가 여러 번이면 마지막 것을 쓴다 */
+export function parseBackup(text: string): ParsedBackup {
+    const root = JSON.parse(text) as { reflections?: unknown };
+    if (!root || !Array.isArray(root.reflections)) throw new Error("회고 목록이 없는 파일이에요");
+    if (root.reflections.length > 20000) throw new Error("한 번에 가져올 수 있는 개수(20,000일)를 넘었어요");
+
+    const byDay = new Map<string, BackupRow>();
+    let skipped = 0;
+    root.reflections.forEach((raw) => {
+        if (raw === null || typeof raw !== "object") {
+            skipped += 1;
+            return;
+        }
+        const o = raw as Record<string, unknown>;
+        const day = typeof o.day === "string" ? o.day : "";
+        const valid = isRealDay(day);
+        const moodOk = o.mood == null || (Number.isInteger(o.mood) && (o.mood as number) >= 1 && (o.mood as number) <= 5);
+        if (!valid || !moodOk) {
+            skipped += 1;
+            return;
+        }
+        const emotions = Array.isArray(o.emotions)
+            ? [...new Set(o.emotions.filter((e): e is string => typeof e === "string" && e.length > 0 && e.length <= 30))].slice(0, 3)
+            : [];
+        byDay.set(day, {
+            day,
+            body: typeof o.body === "string" ? o.body.slice(0, 200) : "",
+            mood: (o.mood as number | null | undefined) ?? null,
+            emotions,
+        });
+    });
+    return { rows: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)), skipped };
+}
+
+/** 가져온 회고를 저장한다. 같은 날짜의 기존 회고는 가져온 내용으로 바뀐다 */
+export async function importRows(userId: string, rows: BackupRow[]) {
+    for (let i = 0; i < rows.length; i += 200) {
+        const chunk = rows.slice(i, i + 200).map((r) => ({ user_id: userId, ...r }));
+        const { error } = await supabase.from("daily_reflections").upsert(chunk, { onConflict: "user_id,day" });
+        if (error) throw new Error(error.message);
+    }
+}
+
+export function download(filename: string, mime: string, content: string) {
+    const url = URL.createObjectURL(new Blob([content], { type: `${mime};charset=utf-8` }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+}

@@ -380,6 +380,12 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
                     </ul>
                 )}
             </section>
+
+            <div className="reflect-footer-link">
+                <Link href="/reflect/backup" className="btn">
+                    💾 회고 내보내기·백업
+                </Link>
+            </div>
         </div>
     );
 }
