@@ -2797,3 +2797,91 @@ select.goal {
     flex-direction: column;
   }
 }
+
+/* 패턴 인사이트 */
+.ins-title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.ins-note {
+  text-align: center;
+}
+
+.wk {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.wk-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.wk-bar-wrap {
+  width: 100%;
+  max-width: 40px;
+  height: 88px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 6px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.wk-bar-wrap i {
+  display: block;
+  width: 100%;
+  background: var(--accent);
+  opacity: 0.55;
+}
+
+.wk-bar-wrap i.best {
+  opacity: 1;
+}
+
+.wk-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wk-val {
+  font-size: 12px;
+}
+
+.emo-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.emo-row:first-child {
+  border-top: none;
+}
+
+.emo-row > span:first-child {
+  flex: 1;
+}
+
+.word-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+}
+
+.word-chip {
+  font-weight: 600;
+}
+
+.word-chip em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}

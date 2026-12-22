@@ -190,6 +190,9 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
                     ← 지도로
                 </Link>
                 <div className="stats-top-right">
+                    <Link href="/reflect/insights" className="btn">
+                        🔍 인사이트
+                    </Link>
                     <Link href="/reflect/report" className="btn">
                         📖 회고록 리포트
                     </Link>
