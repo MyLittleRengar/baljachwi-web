@@ -6,6 +6,7 @@ import Calendar from "@/components/Calendar";
 import DayTimeline from "@/components/DayTimeline";
 import OnThisDay from "@/components/OnThisDay";
 import PeriodSummary from "@/components/PeriodSummary";
+import WeeklyReflection from "@/components/WeeklyReflection";
 import ReflectSearch from "@/components/ReflectSearch";
 import YearHeatmap from "@/components/YearHeatmap";
 import {
@@ -346,6 +347,8 @@ export default function ReflectView({ email, userId }: { email: string; userId: 
             </div>
 
             <DayTimeline day={day} reflection={current} />
+
+            <WeeklyReflection day={day} userId={userId} />
 
             <OnThisDay day={day} onPick={jumpTo} />
 
