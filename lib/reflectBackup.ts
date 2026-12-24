@@ -1,7 +1,9 @@
 import { EMOTIONS, formatDay, type Reflection } from "./reflections";
 import { supabase } from "./supabase";
+import { weekEndOf, type WeeklyReflection } from "./weekly";
 
 export type BackupRow = { day: string; body: string; mood: number | null; emotions: string[] };
+export type BackupWeekly = { week_start: string; body: string };
 
 const MOOD_LABELS: Record<number, string> = {
     1: "😞 힘들어요",
@@ -36,7 +38,7 @@ export async function fetchAllReflections(): Promise<Reflection[]> {
     return out;
 }
 
-export function toMarkdown(rows: Reflection[], exportedOn: string): string {
+export function toMarkdown(rows: Reflection[], exportedOn: string, weekly: WeeklyReflection[] = []): string {
     const lines = ["# 회고록", "", `내보낸 날짜: ${exportedOn} · 총 ${rows.length}일`, ""];
     let currentMonth = "";
     rows.forEach((r) => {
@@ -51,6 +53,13 @@ export function toMarkdown(rows: Reflection[], exportedOn: string): string {
         else lines.push("");
         if (r.body.trim()) lines.push(r.body.trim(), "");
     });
+    if (weekly.length > 0) {
+        lines.push("## 주간 회고", "");
+        weekly.forEach((w) => {
+            lines.push(`### ${formatDay(w.week_start)} ~ ${formatDay(weekEndOf(w.week_start))}`, "");
+            if (w.body.trim()) lines.push(w.body.trim(), "");
+        });
+    }
     return lines.join("\n");
 }
 
@@ -67,20 +76,21 @@ export function toCsv(rows: Reflection[]): string {
     return "\uFEFF" + [head, ...body].join("\r\n");
 }
 
-export function toJson(rows: Reflection[]): string {
+export function toJson(rows: Reflection[], weekly: WeeklyReflection[] = []): string {
     return JSON.stringify(
         {
             app: "baljachwi-reflect",
             version: 1,
             exportedAt: new Date().toISOString(),
             reflections: rows.map((r) => ({ day: r.day, mood: r.mood, emotions: r.emotions, body: r.body })),
+            weekly: weekly.map((w) => ({ week_start: w.week_start, body: w.body })),
         },
         null,
         2,
     );
 }
 
-export type ParsedBackup = { rows: BackupRow[]; skipped: number };
+export type ParsedBackup = { rows: BackupRow[]; weekly: BackupWeekly[]; skipped: number };
 
 /** "2026-02-31"처럼 달력에 없는 날짜는 걸러낸다 */
 function isRealDay(day: string): boolean {
@@ -92,7 +102,7 @@ function isRealDay(day: string): boolean {
 
 /** 내보낸 JSON 백업 파일을 읽어 올바른 행만 골라낸다. 같은 날짜가 여러 번이면 마지막 것을 쓴다 */
 export function parseBackup(text: string): ParsedBackup {
-    const root = JSON.parse(text) as { reflections?: unknown };
+    const root = JSON.parse(text) as { reflections?: unknown; weekly?: unknown };
     if (!root || !Array.isArray(root.reflections)) throw new Error("회고 목록이 없는 파일이에요");
     if (root.reflections.length > 20000) throw new Error("한 번에 가져올 수 있는 개수(20,000일)를 넘었어요");
 
@@ -121,14 +131,43 @@ export function parseBackup(text: string): ParsedBackup {
             emotions,
         });
     });
-    return { rows: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)), skipped };
+
+    // 주간 회고 (예전 백업 파일에는 없을 수 있다). 주 시작일은 일요일이어야 한다
+    const weeklyByStart = new Map<string, BackupWeekly>();
+    if (Array.isArray(root.weekly)) {
+        root.weekly.forEach((raw) => {
+            if (raw === null || typeof raw !== "object") {
+                skipped += 1;
+                return;
+            }
+            const o = raw as Record<string, unknown>;
+            const start = typeof o.week_start === "string" ? o.week_start : "";
+            const body = typeof o.body === "string" ? o.body.trim().slice(0, 400) : "";
+            const [y, m, d] = start.split("-").map(Number);
+            if (!isRealDay(start) || new Date(y, m - 1, d).getDay() !== 0 || !body) {
+                skipped += 1;
+                return;
+            }
+            weeklyByStart.set(start, { week_start: start, body });
+        });
+    }
+    return {
+        rows: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)),
+        weekly: [...weeklyByStart.values()].sort((a, b) => a.week_start.localeCompare(b.week_start)),
+        skipped,
+    };
 }
 
 /** 가져온 회고를 저장한다. 같은 날짜의 기존 회고는 가져온 내용으로 바뀐다 */
-export async function importRows(userId: string, rows: BackupRow[]) {
+export async function importRows(userId: string, rows: BackupRow[], weekly: BackupWeekly[] = []) {
     for (let i = 0; i < rows.length; i += 200) {
         const chunk = rows.slice(i, i + 200).map((r) => ({ user_id: userId, ...r }));
         const { error } = await supabase.from("daily_reflections").upsert(chunk, { onConflict: "user_id,day" });
+        if (error) throw new Error(error.message);
+    }
+    for (let i = 0; i < weekly.length; i += 200) {
+        const chunk = weekly.slice(i, i + 200).map((w) => ({ user_id: userId, ...w }));
+        const { error } = await supabase.from("weekly_reflections").upsert(chunk, { onConflict: "user_id,week_start" });
         if (error) throw new Error(error.message);
     }
 }

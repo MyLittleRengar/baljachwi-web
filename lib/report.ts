@@ -2,6 +2,7 @@ import { fetchTxAll, type RangeTx } from "./chagok";
 import { fetchTripsBetween, type DayTrip } from "./dayTrips";
 import { dayKey, type Reflection } from "./reflections";
 import { supabase } from "./supabase";
+import { fetchWeeklyBetween, weekEndOf, type WeeklyReflection } from "./weekly";
 
 export type ReportScope = "month" | "year";
 
@@ -45,10 +46,15 @@ export type RawReport = {
     reflections: Reflection[];
     trips: DayTrip[];
     txs: RangeTx[] | null; // 가계부가 연결되지 않았으면 null
+    weekly: WeeklyReflection[];
 };
 
 export async function fetchRaw(range: PeriodRange, withSpend: boolean): Promise<RawReport> {
-    const [refl, trips, txs] = await Promise.all([
+    const addDays = (day: string, n: number) => {
+        const [y, m, d] = day.split("-").map(Number);
+        return dayKey(new Date(y, m - 1, d + n));
+    };
+    const [refl, trips, txs, weekly] = await Promise.all([
         supabase
             .from("daily_reflections")
             .select("id,day,body,mood,emotions,updated_at")
@@ -59,9 +65,10 @@ export async function fetchRaw(range: PeriodRange, withSpend: boolean): Promise<
         withSpend
             ? fetchTxAll(new Date(range.startMs).toISOString(), new Date(range.endMs).toISOString())
             : Promise.resolve(null),
+        fetchWeeklyBetween(addDays(range.from, -6), range.to).catch(() => [] as WeeklyReflection[]),
     ]);
     if (refl.error) throw new Error(refl.error.message);
-    return { reflections: refl.data as Reflection[], trips, txs };
+    return { reflections: refl.data as Reflection[], trips, txs, weekly };
 }
 
 export type Report = {
@@ -81,6 +88,7 @@ export type Report = {
     activeDays: number;
     farthest: { day: string; name: string; distance: number } | null;
     spend: { total: number; income: number; perDay: number; maxDay: string | null; maxAmount: number } | null;
+    weekly: { start: string; end: string; body: string }[];
 };
 
 /** 같은 기분이 여럿이면 글이 있는 날, 그중 가장 최근 날을 고른다 */
@@ -98,8 +106,8 @@ export function buildReport(range: PeriodRange, raw: RawReport): Report {
         today < range.from
             ? 0
             : today > range.to
-                ? range.totalDays
-                : Math.round((new Date(today).getTime() - new Date(range.from).getTime()) / 86_400_000) + 1;
+              ? range.totalDays
+              : Math.round((new Date(today).getTime() - new Date(range.from).getTime()) / 86_400_000) + 1;
 
     const refl = raw.reflections;
     const rated = refl.filter((r) => r.mood != null);
@@ -196,5 +204,8 @@ export function buildReport(range: PeriodRange, raw: RawReport): Report {
         activeDays,
         farthest,
         spend,
+        weekly: raw.weekly
+            .filter((w) => w.body.trim().length > 0)
+            .map((w) => ({ start: w.week_start, end: weekEndOf(w.week_start), body: w.body.trim() })),
     };
 }

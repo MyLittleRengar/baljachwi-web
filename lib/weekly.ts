@@ -63,3 +63,32 @@ export async function deleteWeekly(weekStart: string) {
     const { error } = await supabase.from("weekly_reflections").delete().eq("week_start", weekStart);
     if (error) throw new Error(error.message);
 }
+
+/** 기간 안에서 시작한 주간 회고 (주 시작일 기준, 시작·끝 날짜 포함) */
+export async function fetchWeeklyBetween(fromDay: string, toDay: string): Promise<WeeklyReflection[]> {
+    const { data, error } = await supabase
+        .from("weekly_reflections")
+        .select("id,week_start,body,updated_at")
+        .gte("week_start", fromDay)
+        .lte("week_start", toDay)
+        .order("week_start", { ascending: true });
+    if (error) throw new Error(error.message);
+    return data as WeeklyReflection[];
+}
+
+/** 내 모든 주간 회고 (오래된 순) */
+export async function fetchAllWeekly(): Promise<WeeklyReflection[]> {
+    const pageSize = 1000;
+    const out: WeeklyReflection[] = [];
+    for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+            .from("weekly_reflections")
+            .select("id,week_start,body,updated_at")
+            .order("week_start", { ascending: true })
+            .range(from, from + pageSize - 1);
+        if (error) throw new Error(error.message);
+        out.push(...(data as WeeklyReflection[]));
+        if (!data || data.length < pageSize) break;
+    }
+    return out;
+}
