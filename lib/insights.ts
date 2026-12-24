@@ -2,6 +2,7 @@ import { fetchTxAll, type RangeTx } from "./chagok";
 import { fetchTripsBetween, type DayTrip } from "./dayTrips";
 import { dayKey, emotionOf, type Reflection } from "./reflections";
 import { supabase } from "./supabase";
+import { baseLocation, fetchWeatherRange, weatherInfo, type DayWeather, type WeatherGroup } from "./weather";
 
 export const PERIODS = [
     { days: 30, label: "최근 30일" },
@@ -13,6 +14,7 @@ export type InsightRaw = {
     reflections: Reflection[];
     trips: DayTrip[];
     txs: RangeTx[] | null; // 가계부가 연결되지 않았으면 null
+    weather: Record<string, DayWeather> | null; // 불러오지 못했으면 null
 };
 
 /** 최근 1년(오늘 포함 365일)의 회고·발자취·지출을 가져온다. 기간별 분석은 화면에서 거른다 */
@@ -20,7 +22,7 @@ export async function fetchInsightRaw(withSpend: boolean): Promise<InsightRaw> {
     const t = new Date();
     const first = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 364);
     const end = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1);
-    const [refl, trips, txs] = await Promise.all([
+    const [refl, trips, txs, weather] = await Promise.all([
         supabase
             .from("daily_reflections")
             .select("id,day,body,mood,emotions,updated_at")
@@ -30,9 +32,12 @@ export async function fetchInsightRaw(withSpend: boolean): Promise<InsightRaw> {
             .limit(1000),
         fetchTripsBetween(first.getTime(), end.getTime()),
         withSpend ? fetchTxAll(first.toISOString(), end.toISOString()) : Promise.resolve(null),
+        baseLocation()
+            .then((p) => fetchWeatherRange(p, dayKey(first), dayKey(t)))
+            .catch(() => null),
     ]);
     if (refl.error) throw new Error(refl.error.message);
-    return { reflections: refl.data as Reflection[], trips, txs };
+    return { reflections: refl.data as Reflection[], trips, txs, weather };
 }
 
 // ---------- 자주 쓴 단어 ----------
@@ -127,6 +132,7 @@ export type Insights = {
     movement: { movedAvg: number | null; movedN: number; stillAvg: number | null; stillN: number };
     spending: null | { highAvg: number | null; highN: number; lowAvg: number | null; lowN: number };
     emotionMoods: { key: string; avg: number; n: number }[];
+    weatherMood: null | { group: WeatherGroup; avg: number | null; n: number }[];
     words: [string, number][];
     highlights: string[];
 };
@@ -183,6 +189,21 @@ export function buildInsights(raw: InsightRaw, days: number): Insights {
         .map(([key, v]) => ({ key, avg: avg(v) ?? 0, n: v.length }))
         .sort((a, b) => b.avg - a.avg);
 
+    // 날씨별 평균 기분 (기준 위치의 날씨로 비교하는 참고용 값)
+    let weatherMood: Insights["weatherMood"] = null;
+    if (raw.weather) {
+        const groups: WeatherGroup[] = ["맑음", "흐림", "비·눈"];
+        weatherMood = groups.map((group) => {
+            const moods = rated
+                .filter((r) => {
+                    const w = raw.weather?.[r.day];
+                    return w != null && weatherInfo(w.code).group === group;
+                })
+                .map((r) => r.mood);
+            return { group, avg: avg(moods), n: moods.length };
+        });
+    }
+
     const words = topWords(refl.map((r) => r.body));
 
     // 한눈에 보기 문장 (원인이 아니라 경향만 말한다)
@@ -218,6 +239,19 @@ export function buildInsights(raw: InsightRaw, days: number): Insights {
                 `지출이 많은 날의 평균 기분은 ${fix(spending.highAvg)}, 적은 날은 ${fix(spending.lowAvg)}이에요`,
             );
         }
+        const clear = weatherMood?.find((g) => g.group === "맑음");
+        const wet = weatherMood?.find((g) => g.group === "비·눈");
+        if (
+            clear &&
+            wet &&
+            clear.n >= 3 &&
+            wet.n >= 3 &&
+            clear.avg != null &&
+            wet.avg != null &&
+            Math.abs(clear.avg - wet.avg) >= 0.3
+        ) {
+            highlights.push(`맑은 날의 평균 기분은 ${fix(clear.avg)}, 비·눈 오는 날은 ${fix(wet.avg)}이에요`);
+        }
         const topEmo = emotionMoods[0];
         if (topEmo) {
             const e = emotionOf(topEmo.key);
@@ -225,5 +259,5 @@ export function buildInsights(raw: InsightRaw, days: number): Insights {
         }
     }
 
-    return { ratedDays: rated.length, weekday, movement, spending, emotionMoods, words, highlights };
+    return { ratedDays: rated.length, weekday, movement, spending, emotionMoods, weatherMood, words, highlights };
 }

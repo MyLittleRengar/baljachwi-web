@@ -2951,3 +2951,16 @@ select.goal {
 .tl-map:hover {
   text-decoration: underline;
 }
+
+/* 날씨 */
+.tl-weather {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.wx-grid {
+  grid-template-columns: repeat(3, 1fr);
+}

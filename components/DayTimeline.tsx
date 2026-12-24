@@ -7,6 +7,7 @@ import { won } from "@/lib/chagok";
 import { useChagokDay, useDayTrips } from "@/lib/dayData";
 import { MOODS, emotionOf, type Reflection } from "@/lib/reflections";
 import { formatDistance, formatElapsed } from "@/lib/stats";
+import { useDayWeather, weatherInfo } from "@/lib/weather";
 
 const clock = (ms: number) =>
     new Date(ms).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -18,6 +19,7 @@ type Item =
 export default function DayTimeline({ day, reflection }: { day: string; reflection: Reflection | null }) {
     const { trips, loaded: tripsLoaded, error: tripsError } = useDayTrips(day);
     const ck = useChagokDay(day);
+    const weather = useDayWeather(day, tripsLoaded ? (trips[0]?.id ?? null) : undefined);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [code, setCode] = useState("");
@@ -61,6 +63,20 @@ export default function DayTimeline({ day, reflection }: { day: string; reflecti
                     <p className="hint">아직 이 날의 회고가 없어요.</p>
                 )}
             </div>
+
+            {weather && (
+                <div className="tl-weather">
+                    <span>
+                        {weatherInfo(weather.code).emoji} {weatherInfo(weather.code).label}
+                    </span>
+                    {weather.tmax != null && weather.tmin != null && (
+                        <span>
+                            {Math.round(weather.tmin)}° ~ {Math.round(weather.tmax)}°
+                        </span>
+                    )}
+                    {weather.rain != null && weather.rain > 0 && <span>강수 {weather.rain.toFixed(1)}mm</span>}
+                </div>
+            )}
 
             <div className="daytrip-sum">
                 <span>

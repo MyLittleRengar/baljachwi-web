@@ -134,6 +134,29 @@ export default function InsightsView({ email }: { email: string }) {
                     </section>
 
                     <section className="reflect-card">
+                        <h3>날씨와 기분</h3>
+                        {ins.weatherMood ? (
+                            <div className="rp-grid wx-grid">
+                                {ins.weatherMood.map((g) => (
+                                    <div key={g.group} className="rp-stat">
+                                        <span className="hint">
+                                            {g.group === "맑음" ? "☀️" : g.group === "흐림" ? "☁️" : "🌧️"} {g.group}인 날
+                                        </span>
+                                        <b>{fix(g.avg)}</b>
+                                        <span className="hint">{g.n}일</span>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="hint">날씨를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>
+                        )}
+                        <p className="hint">
+                            최근 발자취의 출발 지점(대략적인 위치)을 기준으로 한 날씨예요. 위치와 날짜만 날씨 서비스(Open-Meteo)에
+                            보내요.
+                        </p>
+                    </section>
+
+                    <section className="reflect-card">
                         <h3>감정별 평균 기분</h3>
                         {ins.emotionMoods.length > 0 ? (
                             <ul className="reflect-list">
