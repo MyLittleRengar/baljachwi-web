@@ -86,7 +86,8 @@ export default function ReportView({ email }: { email: string }) {
     }
 
     const avgMood = report?.avgMood == null ? null : MOODS[Math.min(4, Math.max(0, Math.round(report.avgMood) - 1))];
-    const hasAny = !!report && (report.written > 0 || report.tripCount > 0 || (report.spend?.total ?? 0) > 0);
+    const hasAny =
+        !!report && (report.written > 0 || report.tripCount > 0 || (report.spend?.total ?? 0) > 0 || report.weekly.length > 0);
 
     return (
         <div className="stats-page">
@@ -223,6 +224,23 @@ export default function ReportView({ email }: { email: string }) {
                                             {report.worst.body || "(글은 남기지 않았어요)"}
                                         </p>
                                     </div>
+                                )}
+                            </div>
+                        )}
+
+                        {report.weekly.length > 0 && (
+                            <div className="rp-section">
+                                <h4>주간 회고</h4>
+                                {(scope === "year" ? report.weekly.slice(-8) : report.weekly).map((w) => (
+                                    <div key={w.start} className="rp-quote soft">
+                                        <span className="hint">
+                                            {formatDay(w.start)} ~ {formatDay(w.end)}
+                                        </span>
+                                        <p>{w.body}</p>
+                                    </div>
+                                ))}
+                                {scope === "year" && report.weekly.length > 8 && (
+                                    <p className="hint">최근 8주만 보여줘요 (전체 {report.weekly.length}주)</p>
                                 )}
                             </div>
                         )}
