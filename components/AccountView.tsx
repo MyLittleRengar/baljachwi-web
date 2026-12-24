@@ -42,13 +42,24 @@ export default function AccountView({ session }: { session: Session }) {
     async function wipeData() {
         setWipeMsg(null);
         setWipeBusy(true);
-        const { data, error } = await supabase.from("trips").delete().gte("started_at", 0).select("id");
+        const trips = await supabase.from("trips").delete().gte("started_at", 0).select("id");
+        const daily = trips.error
+            ? null
+            : await supabase.from("daily_reflections").delete().gte("day", "0001-01-01").select("id");
+        const weekly =
+            !daily || daily.error
+                ? null
+                : await supabase.from("weekly_reflections").delete().gte("week_start", "0001-01-01").select("id");
         setWipeBusy(false);
-        if (error) return setWipeMsg({ ok: false, text: error.message });
+        const error = trips.error ?? daily?.error ?? weekly?.error;
+        if (error) {
+            const done = trips.error ? "" : daily?.error ? "이동 기록은 삭제했지만 " : "이동 기록과 하루 회고는 삭제했지만 ";
+            return setWipeMsg({ ok: false, text: `${done}삭제를 끝내지 못했어요. 다시 시도해 주세요. (${error.message})` });
+        }
         setWipeText("");
         setWipeMsg({
             ok: true,
-            text: `기록 ${data?.length ?? 0}개를 삭제했어요. 앱 기기에는 기록이 남아 있어요. 앱의 설정에서 로그아웃하면 기기 기록도 지워져요.`,
+            text: `이동 기록 ${trips.data?.length ?? 0}개, 하루 회고 ${daily?.data?.length ?? 0}개, 주간 회고 ${weekly?.data?.length ?? 0}개를 삭제했어요. 앱 기기에는 기록과 회고가 남아 있을 수 있어요. 앱의 설정에서 로그아웃하면 기기에서도 지워져요.`,
         });
     }
 
@@ -113,7 +124,7 @@ export default function AccountView({ session }: { session: Session }) {
             <section className="danger-zone">
                 <h3>내 데이터 전체 삭제</h3>
                 <p className="hint">
-                    모든 기록, 경로, 마커, 공유 링크가 삭제돼요. 계정은 그대로 남아요. 되돌릴 수 없어요. 계속하려면 아래에
+                    모든 이동 기록, 경로, 마커, 공유 링크와 하루·주간 회고가 삭제돼요. 계정은 그대로 남아요. 되돌릴 수 없어요. 계속하려면 아래에
                     &quot;삭제&quot;를 입력하세요.
                 </p>
                 <form onSubmit={(e) => e.preventDefault()}>

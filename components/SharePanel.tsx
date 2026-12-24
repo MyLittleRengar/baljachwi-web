@@ -26,6 +26,7 @@ export default function SharePanel({ trip, onChanged }: { trip: Trip; onChanged:
 
     useEffect(() => {
         setPrivacy(trip.share_privacy_m ?? 0);
+        setNewStop(false);
         setMsg(null);
     }, [trip.id, trip.share_privacy_m]);
 
@@ -48,6 +49,7 @@ export default function SharePanel({ trip, onChanged }: { trip: Trip; onChanged:
             p_regenerate: p.regenerate ?? false,
             p_expires_at: p.expires ?? null,
             p_privacy_m: p.privacy ?? null,
+            p_stop_on_end: p.stopOnEnd ?? null,
         });
         if (error) setMsg(error.message);
         else onChanged();
@@ -127,6 +129,18 @@ export default function SharePanel({ trip, onChanged }: { trip: Trip; onChanged:
                                     ))}
                                 </select>
                             </div>
+
+                            <div className="field">
+                                <label className="check">
+                                    <input
+                                        type="checkbox"
+                                        checked={trip.share_stop_on_end ?? false}
+                                        disabled={busy}
+                                        onChange={(e) => call({ enable: true, stopOnEnd: e.target.checked })}
+                                    />
+                                    기록이 끝나면 공유 중지
+                                </label>
+                            </div>
                         </>
                     ) : (
                         <>
@@ -148,9 +162,9 @@ export default function SharePanel({ trip, onChanged }: { trip: Trip; onChanged:
                                 <label className="check">
                                     <input
                                         type="checkbox"
-                                        checked={trip.share_stop_on_end ?? false}
+                                        checked={newStop}
                                         disabled={busy}
-                                        onChange={(e) => call({ enable: true, stopOnEnd: e.target.checked })}
+                                        onChange={(e) => setNewStop(e.target.checked)}
                                     />
                                     기록이 끝나면 공유 중지
                                 </label>
