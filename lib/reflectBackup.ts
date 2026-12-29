@@ -63,7 +63,8 @@ export function toMarkdown(rows: Reflection[], exportedOn: string, weekly: Weekl
     return lines.join("\n");
 }
 
-const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+// 엑셀이 수식으로 실행하지 않도록 = + - @ 등으로 시작하는 글자 앞에 '를 붙인다
+const csvCell = (v: string | number) => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
 
 export function toCsv(rows: Reflection[]): string {
     const head = ["날짜", "기분(1~5)", "감정", "한 줄 회고"].map(csvCell).join(",");

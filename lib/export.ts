@@ -65,7 +65,11 @@ function kml(trip: Trip, points: Point[], markers: Marker[]) {
     return s;
 }
 
-const csvField = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+// 엑셀이 수식으로 실행하지 않도록 = + - @ 등으로 시작하는 글자 앞에 '를 붙인다
+const csvField = (raw: string) => {
+    const v = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+};
 
 function csv(_trip: Trip, points: Point[], markers: Marker[]) {
     let s = "\uFEFF"; // 엑셀에서 한글이 깨지지 않게 BOM을 붙임

@@ -3,6 +3,21 @@ import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-b
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // 모든 응답에 붙는 보안 헤더 (다른 사이트의 프레임 삽입, 파일 형식 추측, 주소 유출 방지)
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=()" },
+        ],
+      },
+    ];
+  },
   experimental: {
     agentFeedback: true,
   },
